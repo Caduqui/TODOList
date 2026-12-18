@@ -147,6 +147,7 @@ window.prepararEdicao = function (id) {
         return;
 
     edicao = id;
+    mostrarErros({});
     document.getElementById("input_nome").value = tarefa.name;
     document.getElementById("input_descricao").value = tarefa.description;
     document.getElementById("input_data").value = tarefa.date;
@@ -330,11 +331,19 @@ function mostrarErros(erros) {
     });
 }
 
+Object.values(camposFormulario).forEach(ids => {
+    document.getElementById(ids.input).addEventListener("input", () => {
+        document.getElementById(ids.erro).textContent = "";
+        document.getElementById(ids.input).setAttribute("aria-invalid", "false");
+    });
+});
+
 buttoncriarCard.addEventListener("click", () => {
     let divcriarCard = document.querySelector(".criarCard");
 
     edicao = null;
     criarCardForm.reset();
+    mostrarErros({});
     document.getElementById("input_status").value = "BACKLOG";
 
     if (divcriarCard.style.display == "none" || divcriarCard.style.display == "") {

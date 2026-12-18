@@ -98,7 +98,7 @@ Verificado com o Node 24 (30 testes passando antes da feature). Os testes cobrem
 - **Arquivos:** `main.js`.
 - **Testes:** suíte inteira continua passando.
 - **Validação manual:** CA-12 e CA-13.
-- **Situação:** pendente.
+- **Situação:** implementada, aguardando conferência do autor. O agente conferiu CA-12 no Chrome com teclas reais no campo de prioridade e CA-13 por script, pelos dois caminhos de abertura.
 
 ### 6. Regressão e documentação
 
