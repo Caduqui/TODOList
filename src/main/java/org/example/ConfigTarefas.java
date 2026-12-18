@@ -106,6 +106,10 @@ public class ConfigTarefas {
         alarme.setDisparado(true);
     }
 
+    public void encerrar() {
+        scheduler.shutdownNow();
+    }
+
     private void ordenarPorPrioridade() {
         tarefas.sort(Comparator.comparing(Tarefa::getPriority).reversed());
     }

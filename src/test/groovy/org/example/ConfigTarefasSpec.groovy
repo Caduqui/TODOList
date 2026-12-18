@@ -5,6 +5,7 @@ import spock.lang.Specification
 import java.time.Clock
 import java.time.LocalDateTime
 import java.time.ZoneOffset
+import java.util.concurrent.RejectedExecutionException
 
 /**
  * @author Guilherme Lima Conte
@@ -361,5 +362,29 @@ class ConfigTarefasSpec extends Specification {
         Tarefa.TarefaStatus.TODO    | true
         Tarefa.TarefaStatus.DOING   | true
         Tarefa.TarefaStatus.DONE    | false
+    }
+
+    def "encerrar sem alarmes agendados"() {
+        given: "uma lista sem alarmes"
+
+        when: "encerra"
+        configTarefas.encerrar()
+
+        then: "nenhum erro é lançado"
+        noExceptionThrown()
+    }
+
+    def "depois de encerrar, o agendador não aceita alarme novo"() {
+        given: "uma tarefa em TODO que vence em 2030"
+        def tarefa = novaTarefa("Estudar", 3, "Estudos")
+        tarefa.status = Tarefa.TarefaStatus.TODO
+        configTarefas.adicionarTarefa(tarefa)
+
+        when: "encerra e tenta agendar um alarme futuro"
+        configTarefas.encerrar()
+        configTarefas.adicionarAlarme(tarefa, new Alarme(5))
+
+        then: "o agendamento é recusado, porque o agendador já foi parado"
+        thrown(RejectedExecutionException)
     }
 }

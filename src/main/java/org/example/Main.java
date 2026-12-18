@@ -62,6 +62,7 @@ public class Main {
                         editarTarefa();
                         break;
                     case 10:
+                        configTarefas.encerrar();
                         return;
                     default:
                         System.out.println("Opção inválida");
