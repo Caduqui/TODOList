@@ -74,7 +74,7 @@ public class ConfigTarefas {
         LocalDateTime agora = LocalDateTime.now();
 
         for (Alarme alarme : tarefa.getAlarmes()) {
-            LocalDateTime horarioAlarme = alarme.calcularHorario(tarefa);
+            LocalDateTime horarioAlarme = alarme.calcularHorarioDisparo(tarefa);
 
             if (!agora.isBefore(horarioAlarme) && agora.isBefore(tarefa.getDate())) {
                 dispararAlarme(tarefa, alarme);
@@ -109,7 +109,7 @@ public class ConfigTarefas {
 
     public void agendarAlarme(Tarefa tarefa, Alarme alarme) {
         LocalDateTime agora = LocalDateTime.now();
-        LocalDateTime horarioAlarme = alarme.calcularHorario(tarefa);
+        LocalDateTime horarioAlarme = alarme.calcularHorarioDisparo(tarefa);
 
         long delay = Duration.between(agora, horarioAlarme).toMillis();
 

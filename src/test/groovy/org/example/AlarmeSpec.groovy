@@ -5,7 +5,6 @@ import spock.lang.Specification
 import java.time.LocalDateTime
 
 /**
- *
  * @author Guilherme Lima Conte
  */
 
@@ -67,14 +66,14 @@ class AlarmeSpec extends Specification {
         5          | 24
     }
 
-    def "calcular horário do alarme a partir do vencimento"() {
+    def "calcular o horário de disparo a partir do vencimento"() {
         given: "uma tarefa que vence às 18h e um alarme de prioridade 4"
         def tarefa = new Tarefa("Relatório", "Entregar relatório",
                 LocalDateTime.of(2030, 1, 10, 18, 0), 3 as byte, "Trabalho")
         def alarme = new Alarme(4)
 
         when: "calcula o horário"
-        def horario = alarme.calcularHorario(tarefa)
+        def horario = alarme.calcularHorarioDisparo(tarefa)
 
         then: "devolve 12 horas antes do vencimento"
         horario == LocalDateTime.of(2030, 1, 10, 6, 0)
