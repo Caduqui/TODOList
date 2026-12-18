@@ -5,7 +5,6 @@ import spock.lang.Specification
 import java.time.LocalDateTime
 
 /**
- *
  * @author Guilherme Lima Conte
  */
 
@@ -73,49 +72,22 @@ class TarefaSpec extends Specification {
         tarefa.status == Tarefa.TarefaStatus.DOING
     }
 
-    def "trocar o nome da tarefa"() {
+    def "trocar #campo da tarefa"() {
         given: "uma tarefa"
         def tarefa = novaTarefa()
 
-        when: "troca o nome"
-        tarefa.name = "Estudar Groovy"
+        when: "troca o valor do campo"
+        tarefa."$campo" = valorNovo
 
-        then: "getName devolve o nome novo"
-        tarefa.name == "Estudar Groovy"
-    }
+        then: "o getter devolve o valor novo"
+        tarefa."$campo" == valorNovo
 
-    def "trocar a descrição da tarefa"() {
-        given: "uma tarefa"
-        def tarefa = novaTarefa()
-
-        when: "troca a descrição"
-        tarefa.description = "Ler a documentação do Spock"
-
-        then: "getDescription devolve a descrição nova"
-        tarefa.description == "Ler a documentação do Spock"
-    }
-
-    def "trocar o vencimento da tarefa"() {
-        given: "uma tarefa e um vencimento novo"
-        def tarefa = novaTarefa()
-        def novoVencimento = LocalDateTime.of(2031, 2, 1, 9, 30)
-
-        when: "troca o vencimento"
-        tarefa.date = novoVencimento
-
-        then: "getDate devolve o vencimento novo"
-        tarefa.date == novoVencimento
-    }
-
-    def "trocar a categoria da tarefa"() {
-        given: "uma tarefa"
-        def tarefa = novaTarefa()
-
-        when: "troca a categoria"
-        tarefa.category = "Trabalho"
-
-        then: "getCategory devolve a categoria nova"
-        tarefa.category == "Trabalho"
+        where:
+        campo         | valorNovo
+        "name"        | "Estudar Groovy"
+        "description" | "Ler a documentação do Spock"
+        "date"        | LocalDateTime.of(2031, 2, 1, 9, 30)
+        "category"    | "Trabalho"
     }
 
     def "trocar a prioridade da tarefa"() {
