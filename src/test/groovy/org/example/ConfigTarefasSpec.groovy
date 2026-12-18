@@ -2,10 +2,12 @@ package org.example
 
 import spock.lang.Specification
 
+import java.time.Clock
 import java.time.LocalDateTime
+import java.time.ZoneOffset
+import java.util.concurrent.RejectedExecutionException
 
 /**
- *
  * @author Guilherme Lima Conte
  */
 
@@ -14,6 +16,10 @@ class ConfigTarefasSpec extends Specification {
     static final LocalDateTime VENCIMENTO = LocalDateTime.of(2030, 1, 10, 18, 0)
 
     ConfigTarefas configTarefas = new ConfigTarefas()
+
+    private static ConfigTarefas configTarefasEm(LocalDateTime agora) {
+        new ConfigTarefas(Clock.fixed(agora.toInstant(ZoneOffset.UTC), ZoneOffset.UTC))
+    }
 
     private static Tarefa novaTarefa(String name, int priority, String category) {
         new Tarefa(name, "Descrição de " + name, VENCIMENTO, priority as byte, category)
@@ -72,10 +78,10 @@ class ConfigTarefasSpec extends Specification {
         configTarefas.adicionarTarefa(tarefa)
 
         when: "busca pelo id dela"
-        def encontrada = configTarefas.buscarTarefaId(tarefa.id)
+        def encontrada = configTarefas.buscarTarefaPorId(tarefa.id)
 
         then: "devolve essa tarefa"
-        encontrada.is(tarefa)
+        encontrada.get().is(tarefa)
     }
 
     def "buscar tarefa por id que não existe"() {
@@ -83,10 +89,10 @@ class ConfigTarefasSpec extends Specification {
         configTarefas.adicionarTarefa(novaTarefa("Estudar", 3, "Estudos"))
 
         when: "busca por um id que não existe"
-        def encontrada = configTarefas.buscarTarefaId(-1)
+        def encontrada = configTarefas.buscarTarefaPorId(-1)
 
-        then: "devolve null"
-        encontrada == null
+        then: "devolve um Optional vazio"
+        encontrada.isEmpty()
     }
 
     def "filtrar por categoria ignorando maiúsculas e minúsculas"() {
@@ -96,7 +102,7 @@ class ConfigTarefasSpec extends Specification {
         configTarefas.adicionarTarefa(novaTarefa("Revisar", 1, "Estudos"))
 
         when: "filtra por ESTUDOS"
-        def filtradas = configTarefas.getTarefasCategoria("ESTUDOS")
+        def filtradas = configTarefas.filtrarPorCategoria("ESTUDOS")
 
         then: "devolve só as da categoria Estudos"
         filtradas*.name == ["Estudar", "Revisar"]
@@ -108,7 +114,7 @@ class ConfigTarefasSpec extends Specification {
         configTarefas.adicionarTarefa(novaTarefa("Tranquila", 1, "Trabalho"))
 
         when: "filtra pela prioridade 5"
-        def filtradas = configTarefas.getTarefasPrioridade(5)
+        def filtradas = configTarefas.filtrarPorPrioridade(5)
 
         then: "devolve só as de prioridade 5"
         filtradas*.name == ["Urgente"]
@@ -122,7 +128,7 @@ class ConfigTarefasSpec extends Specification {
         configTarefas.atualizarStatus(fazendo.id, Tarefa.TarefaStatus.DOING)
 
         when: "filtra por DOING"
-        def filtradas = configTarefas.getTarefasStatus(Tarefa.TarefaStatus.DOING)
+        def filtradas = configTarefas.filtrarPorStatus(Tarefa.TarefaStatus.DOING)
 
         then: "devolve só a que está em DOING"
         filtradas == [fazendo]
@@ -152,9 +158,10 @@ class ConfigTarefasSpec extends Specification {
         !atualizou
     }
 
-    def "tarefa que sai do BACKLOG dispara o alarme pendente"() {
-        given: "uma tarefa em BACKLOG que vence em 1 hora, com alarme de 2 horas de antecedência"
-        def tarefa = new Tarefa("Pagar conta", "Boleto", LocalDateTime.now().plusHours(1), 3 as byte, "Casa")
+    def "tarefa que sai do BACKLOG às #agora.toLocalTime() com alarme das 16h e vencimento às 18h: disparado = #disparado"() {
+        given: "um relógio fixo e uma tarefa em BACKLOG com alarme de 2 horas de antecedência"
+        def configTarefas = configTarefasEm(agora)
+        def tarefa = novaTarefa("Pagar conta", 3, "Casa")
         configTarefas.adicionarTarefa(tarefa)
         def alarme = new Alarme(1)
         configTarefas.adicionarAlarme(tarefa, alarme)
@@ -162,8 +169,36 @@ class ConfigTarefasSpec extends Specification {
         when: "a tarefa sai do BACKLOG"
         configTarefas.atualizarStatus(tarefa.id, Tarefa.TarefaStatus.TODO)
 
-        then: "o alarme dispara"
-        alarme.disparado
+        then: "só dispara entre o horário do alarme, inclusive, e o vencimento, exclusive"
+        alarme.disparado == disparado
+
+        where:
+        agora                         | disparado
+        VENCIMENTO.minusMinutes(121)  | false
+        VENCIMENTO.minusHours(2)      | true
+        VENCIMENTO.minusMinutes(1)    | true
+        VENCIMENTO                    | false
+    }
+
+    def "adicionar alarme às #agora.toLocalTime() numa tarefa em TODO que vence às 18h: disparado = #disparado"() {
+        given: "um relógio fixo e uma tarefa em TODO"
+        def configTarefas = configTarefasEm(agora)
+        def tarefa = novaTarefa("Pagar conta", 3, "Casa")
+        tarefa.status = Tarefa.TarefaStatus.TODO
+        configTarefas.adicionarTarefa(tarefa)
+        def alarme = new Alarme(1)
+
+        when: "adiciona um alarme de 2 horas de antecedência"
+        configTarefas.adicionarAlarme(tarefa, alarme)
+
+        then: "dispara na hora só se já estiver na janela de disparo"
+        alarme.disparado == disparado
+
+        where:
+        agora                         | disparado
+        VENCIMENTO.minusMinutes(121)  | false
+        VENCIMENTO.minusHours(2)      | true
+        VENCIMENTO                    | false
     }
 
     def "editar todos os campos de uma tarefa"() {
@@ -327,5 +362,29 @@ class ConfigTarefasSpec extends Specification {
         Tarefa.TarefaStatus.TODO    | true
         Tarefa.TarefaStatus.DOING   | true
         Tarefa.TarefaStatus.DONE    | false
+    }
+
+    def "encerrar sem alarmes agendados"() {
+        given: "uma lista sem alarmes"
+
+        when: "encerra"
+        configTarefas.encerrar()
+
+        then: "nenhum erro é lançado"
+        noExceptionThrown()
+    }
+
+    def "depois de encerrar, o agendador não aceita alarme novo"() {
+        given: "uma tarefa em TODO que vence em 2030"
+        def tarefa = novaTarefa("Estudar", 3, "Estudos")
+        tarefa.status = Tarefa.TarefaStatus.TODO
+        configTarefas.adicionarTarefa(tarefa)
+
+        when: "encerra e tenta agendar um alarme futuro"
+        configTarefas.encerrar()
+        configTarefas.adicionarAlarme(tarefa, new Alarme(5))
+
+        then: "o agendamento é recusado, porque o agendador já foi parado"
+        thrown(RejectedExecutionException)
     }
 }

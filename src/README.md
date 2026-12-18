@@ -30,21 +30,24 @@ Estabeleci um banco de dados json apenas para ter algumas informações pré-est
 1. Clone o repositório:
    git clone git@github.com:Caduqui/TODOList.git
 
-2. Localize o arquivo Main.java em `src/main/org.example`
+2. Localize o arquivo Main.java em `src/main/java/org/example`
 
 3. Você pode clicar no ícone de play ao lado do método main ou pressionar shift + F10
 
-Caso queira compilar e executar pelo terminal:
+Caso queira compilar e executar pelo terminal, a partir da raiz do projeto (no Windows, use `.\gradlew.bat`):
 
-cd src/main/org.example
-javac *.java
-java Main
+./gradlew build
+java -cp build/classes/java/main org.example.Main
+
+O `java` precisa ser da mesma versão, ou mais nova, que o JDK usado para compilar. Para sair do menu, escolha a opção 10.
+
+O front-end precisa ser servido por HTTP, porque lê o `tarefas.json` com `fetch`: use o botão de abrir no navegador do IntelliJ sobre o `index.html` ou qualquer servidor estático apontando para `src/main/javascript/front_end/`.
 
 **Alarme**
 
 Cada alarme possui uma prioridade própria que condiz com seu tempo de antecedência para realizar os alertas.
 
-No back-end foi criado a classe alarme que é responsável por armazenar a prioridade do alarme, identificar se ele já foi disparado e calcular sua antecedência. O gerenciamento do disparado utiliza ScheludedExecutorService, permitindo o "efeito" do alarme enquanto o programa roda normalmente.
+No back-end foi criado a classe alarme que é responsável por armazenar a prioridade do alarme, identificar se ele já foi disparado e calcular sua antecedência. O gerenciamento do disparado utiliza ScheduledExecutorService, permitindo o "efeito" do alarme enquanto o programa roda normalmente.
 
 Tarefas com status BACKLOG ou DONE não disparam alarme. Quando a tarefa sai do BACKLOG, os alarmes que ficaram pendentes voltam a valer.
 
@@ -76,11 +79,47 @@ Exemplo: ao criar uma tarefa com prioridade 7, aparece "A prioridade deve ser um
 
 **Testes**
 
-Os testes unitários do front-end ficam em `src/test/javascript/front_end` e usam o executor de testes que já vem no Node, sem instalar nada. Cada teste segue o formato given / when / then.
+Os testes do back-end ficam em `src/test/groovy/org/example` e usam Spock. Os do front-end ficam em `src/test/javascript/front_end` e usam o executor de testes que já vem no Node, sem instalar nada. Os dois seguem o formato given / when / then.
 
 Para rodar, a partir da raiz do projeto:
 
+./gradlew test
 node --test "src/test/javascript/**/*.test.js"
+
+**Refatoração (Clean Code)**
+
+O código do back-end, do front-end e dos testes foi revisado com base em sete princípios do Clean Code. O comportamento do programa foi mantido; as únicas mudanças visíveis são mensagens de erro mais claras no CLI e a opção "10- Sair", que agora encerra o programa mesmo com alarmes agendados.
+
+Nomes autoexplicativos:
+- Métodos que não diziam o que faziam foram renomeados: `rebalance` virou `ordenarPorPrioridade`, `getTarefasCategoria` virou `filtrarPorCategoria`, `printTarefa` virou `imprimirTarefas`, `calcularHorario` virou `calcularHorarioDisparo`.
+- No front-end, variáveis como `edicao`, `tarefaAlarmeSelecionado` e `buttoncriarCard` viraram `idTarefaEmEdicao`, `tarefaDoModalAlarme` e `botaoCriarTarefa`, e parâmetros de uma letra (`t`, `e`) ganharam nomes completos.
+
+Funções pequenas, com uma responsabilidade:
+- O `main` do CLI tinha cerca de 50 linhas com menu, leitura, `switch` e tratamento de erro juntos; agora tem um laço de poucas linhas, e cada parte ficou num método próprio (`executarOpcao`, `lerInteiro`, `lerData`, `lerStatus` etc.).
+- `dispararAlarme` decidia se o alarme podia tocar e imprimia o aviso; agora a regra está em `podeDisparar` e a impressão em `exibirAviso`.
+- No `main.js`, a função que desenhava o quadro também montava o HTML do card, e o envio do formulário lia, validava, criava ou editava, gravava e fechava. Elas foram divididas em funções como `criarCardTarefa`, `lerFormulario`, `criarTarefa`, `editarTarefa` e `abrirModalAlarme`.
+
+Don't Repeat Yourself (DRY):
+- A checagem de prioridade de 1 a 5 aparecia três vezes no Java; agora existe um único `Tarefa.validarPrioridade`, com as constantes `PRIORIDADE_MINIMA` e `PRIORIDADE_MAXIMA`.
+- A leitura de números do teclado se repetia cinco vezes no `Main` e virou `lerInteiro`; a mensagem "Tarefa não encontrada" ficou numa constante; a lista de status exibida no menu passou a vir do próprio enum.
+- A condição que decide se um alarme está na hora de tocar estava escrita de dois jeitos e ficou num só método, `estaNaJanelaDeDisparo`.
+- No front-end, a busca de tarefa por id se repetia três vezes e virou `buscarTarefa`, e a tabela de antecedência dos alarmes deixou de ser copiada no `main.js`.
+
+Comentários só quando necessários:
+- Saíram os comentários que só repetiam o código, que passou a se explicar pelos nomes. Ficou o que explica um porquê não óbvio (o `Date` do JavaScript transforma 31/04 em 01/05 em vez de falhar) e as atribuições dos ícones exigidas pela licença.
+
+Tratamento de erros:
+- O CLI capturava qualquer `Exception` e mostrava mensagens técnicas, como `For input string: "abc"` ou `No enum constant org.example.Tarefa.TarefaStatus.FEITO`. Agora cada tipo de erro tem uma mensagem para quem usa: "Valor inválido: digite um número inteiro.", "Data inválida: use o formato dd/MM/aaaa HH:mm." e "Status inválido: use BACKLOG, TODO, DOING, DONE.".
+- A busca de tarefa por id devolve `Optional` em vez de `null`.
+- O fim da entrada (Ctrl+D) encerra o CLI; antes, o menu repetia "Erro: No line found" sem parar.
+
+Testagem:
+- As regras de alarme do front-end saíram do `main.js`, onde não tinham teste, para a classe `RegraAlarme`, coberta por testes unitários.
+- O `ConfigTarefas` passou a receber o relógio (`Clock`) de fora, e os testes de alarme deixaram de depender da hora em que rodam: agora conferem os limites exatos da janela de disparo.
+- Testes repetidos foram unidos em testes parametrizados, e entraram testes para o encerramento do agendador de alarmes.
+
+Regra do escoteiro:
+- Código morto removido, `==` trocado por `===`, ponto e vírgula padronizado, indentação corrigida, idioma da página ajustado para `pt-BR`, CSS duplicado removido, erros de digitação corrigidos ("próxima") e este README atualizado com o caminho e os comandos corretos.
 
 **Comentários sobre a solução:**
 

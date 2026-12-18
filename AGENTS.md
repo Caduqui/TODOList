@@ -6,7 +6,7 @@ Guia para agentes de código que trabalham neste repositório. Leia antes de alt
 
 TODOList é um gerenciador de tarefas com duas partes **independentes** (não há integração entre elas):
 
-- **Back-end (Java, CLI):** menu interativo no terminal. Os dados ficam só em memória e se perdem ao encerrar.
+- **Back-end (Java, CLI):** menu interativo no terminal. Os dados ficam só em memória e se perdem ao encerrar. A opção `10- Sair` (ou o fim da entrada) para o agendador de alarmes e encerra o processo.
 - **Front-end (HTML/CSS/JS puro):** quadro kanban com colunas `BACKLOG`, `TODO`, `DOING` e `DONE`. As tarefas e seus alarmes ficam gravados no local storage do navegador; o `tarefas.json` só é lido na primeira visita.
 
 ### Funcionalidades existentes
@@ -28,7 +28,7 @@ TODOList é um gerenciador de tarefas com duas partes **independentes** (não h�
 
 ### Regras de domínio
 
-- Prioridade da tarefa: inteiro de 1 a 5; a lista é sempre reordenada de forma decrescente. A faixa está em `Tarefa.java` (construtor e `setPriority`), no Regex `^[1-5]$` de `ValidacaoTarefa.js` e no `min`/`max` de `#input_prioridade` em `index.html`; uma mudança precisa ser feita nos três lugares.
+- Prioridade da tarefa: inteiro de 1 a 5; a lista é sempre reordenada de forma decrescente. A faixa está em `Tarefa.java` (constantes `PRIORIDADE_MINIMA` e `PRIORIDADE_MAXIMA`, usadas por `validarPrioridade`), no Regex `^[1-5]$` de `ValidacaoTarefa.js` e no `min`/`max` de `#input_prioridade` em `index.html`; uma mudança precisa ser feita nos três lugares.
 - Status, nesta ordem: `BACKLOG`, `TODO`, `DOING`, `DONE`.
 - Status inicial de toda tarefa: `BACKLOG`. No front-end o formulário abre em `BACKLOG` e deixa escolher outro; no CLI não há escolha na criação.
 - Alarme: tem prioridade própria de 1 a 5, que define a antecedência em relação ao vencimento:
@@ -37,10 +37,11 @@ TODOList é um gerenciador de tarefas com duas partes **independentes** (não h�
   | --- | --- | --- | --- | --- | --- |
   | Horas antes | 2 | 4 | 6 | 12 | 24 |
 
-  Essa tabela está duplicada em `Alarme.java` (`getHorasAntecedencia`), `main.js` (`getHorasAntecedencia`) e nas `<option>` de `#alarme_prioridade` em `index.html`. Qualquer mudança precisa ser feita nos três lugares.
+  Essa tabela está duplicada em `Alarme.java` (`getHorasAntecedencia`), `RegraAlarme.js` (`HORAS_ANTECEDENCIA_POR_PRIORIDADE`) e nas `<option>` de `#alarme_prioridade` em `index.html`. Qualquer mudança precisa ser feita nos três lugares.
 - Um alarme dispara uma única vez, só antes do vencimento, e nunca para tarefas em `BACKLOG` ou `DONE`. Um alarme em silêncio não é marcado como disparado.
-- Quando a tarefa sai de `BACKLOG`, os alarmes pendentes voltam a valer: o CLI reconfere na hora (`ConfigTarefas.atualizarStatus`); o front-end, na verificação periódica de `verificarAlarmes` (a cada 60 s).
-- Os valores de status estão repetidos em vários lugares e precisam mudar juntos: enum `TarefaStatus` em `Tarefa.java`; textos do menu em `Main.java`; `id` das colunas e `<option>` de `#input_status` em `index.html`; e, em `main.js`, o status padrão do seed, o reset do formulário e a checagem de alarme.
+- Quando a tarefa sai de `BACKLOG`, os alarmes pendentes voltam a valer: o CLI reconfere na hora (`ConfigTarefas.atualizarStatus`); o front-end, na verificação periódica de `verificarAlarmes` (a cada 60 s), que usa `RegraAlarme.alarmesParaDisparar`.
+- A janela de disparo é `horário do alarme ≤ agora < vencimento`: no CLI em `ConfigTarefas.estaNaJanelaDeDisparo`, no front-end em `RegraAlarme.estaNaJanelaDeDisparo`.
+- Os valores de status estão repetidos em vários lugares e precisam mudar juntos: enum `TarefaStatus` em `Tarefa.java` (o `Main` monta a lista de status exibida a partir do enum); `id` das colunas e `<option>` de `#input_status` e `#acao_massa_status` em `index.html`; `STATUS_INICIAL` em `main.js`; e `STATUS_SEM_ALARME` em `RegraAlarme.js`.
 
 ### Regras do front-end: persistência e status em massa
 
@@ -87,7 +88,7 @@ TODOList/
     ├── main/
     │   ├── java/org/example/
     │   │   ├── Main.java             # menu do CLI e leitura de entrada (Scanner)
-    │   │   ├── ConfigTarefas.java    # lista de tarefas, filtros, ordenação e agendamento de alarmes
+    │   │   ├── ConfigTarefas.java    # lista de tarefas, filtros, ordenação e agendamento de alarmes (relógio injetável)
     │   │   ├── Tarefa.java           # modelo + enum TarefaStatus
     │   │   └── Alarme.java           # modelo do alarme e cálculo de antecedência
     │   └── javascript/front_end/
@@ -97,6 +98,7 @@ TODOList/
     │       ├── SelecaoTarefas.js         # ids das tarefas marcadas e texto do contador
     │       ├── MudancaStatusEmMassa.js   # troca de status das marcadas e mensagem de resumo
     │       ├── ValidacaoTarefa.js        # regras de validação do formulário de tarefa e mensagens de erro
+    │       ├── RegraAlarme.js            # antecedência, horário de disparo e quais alarmes disparar agora
     │       ├── style.css
     │       ├── tarefas.json              # dados iniciais (seed), lidos só na primeira visita
     │       └── assets/                   # ícones PNG (editar, lixeira, alarme)
@@ -109,7 +111,8 @@ TODOList/
             ├── ArmazenamentoTarefas.test.js
             ├── SelecaoTarefas.test.js
             ├── MudancaStatusEmMassa.test.js
-            └── ValidacaoTarefa.test.js
+            ├── ValidacaoTarefa.test.js
+            └── RegraAlarme.test.js
 ```
 
 ## Como executar e testar
@@ -132,15 +135,13 @@ node --test "src/test/javascript/**/*.test.js"
 
 - O `java` usado para executar precisa ser da mesma versão (ou mais nova) que o JDK que compilou. Neste ambiente o `java` do `PATH` é o 1.8 e falha com `UnsupportedClassVersionError`; `$JAVA_HOME/bin/java -cp build/classes/java/main org.example.Main` funciona (verificado).
 - Pelo IntelliJ: abrir `Main.java` e executar o método `main` (Shift+F10).
-- **Testes do back-end:** `./gradlew test` roda as specs Spock de `src/test/groovy/org/example/` (51 testes em `TarefaSpec`, `AlarmeSpec` e `ConfigTarefasSpec`; verificado com sucesso). Os relatórios ficam em `build/reports/tests/test/index.html`. O `Main` (entrada e saída do menu) não tem teste automatizado.
-- **Testes de front-end:** testes unitários cobrem as quatro classes (`ArmazenamentoTarefas`, `SelecaoTarefas`, `MudancaStatusEmMassa`, `ValidacaoTarefa`), 50 testes ao todo (verificado). O padrão precisa ir entre aspas; passar só a pasta (`node --test src/test/javascript/`) não funciona no Node 24. O `main.js`, que liga as classes à tela, não tem teste automatizado: a verificação dele é manual no navegador.
+- **Testes do back-end:** `./gradlew test` roda as specs Spock de `src/test/groovy/org/example/` (59 testes em `TarefaSpec`, `AlarmeSpec` e `ConfigTarefasSpec`, contando cada linha de `where:`; verificado com sucesso). Os relatórios ficam em `build/reports/tests/test/index.html`. O `Main` (entrada e saída do menu) não tem teste automatizado.
+- **Testes de front-end:** testes unitários cobrem as cinco classes (`ArmazenamentoTarefas`, `SelecaoTarefas`, `MudancaStatusEmMassa`, `ValidacaoTarefa`, `RegraAlarme`), 60 testes ao todo (verificado). O padrão precisa ir entre aspas; passar só a pasta (`node --test src/test/javascript/`) não funciona no Node 24. O `main.js`, que liga as classes à tela, não tem teste automatizado: a verificação dele é manual no navegador.
 - **Front-end:** precisa ser servido por HTTP, porque `main.js` usa `fetch("tarefas.json")` e isso falha ao abrir o `index.html` direto do disco (`file://`). Use o servidor embutido do IntelliJ (botão de abrir no navegador sobre o `index.html`) ou qualquer servidor estático apontando para `src/main/javascript/front_end/`.
 - **Dados no navegador:** para conferir o que está gravado, abra DevTools → Application → Local Storage. Para voltar ao seed, apague a chave `todolist.tarefas` e recarregue; alterar o `tarefas.json` não reflete em um navegador que já tem a chave.
 
 ### Pontos de atenção conhecidos
 
-- O `src/README.md` indica `cd src/main/org.example`; o caminho real é `src/main/java/org/example`.
-- No CLI, depois que um alarme é agendado, a opção `10- Sair` não encerra o processo: a thread do `ScheduledExecutorService` em `ConfigTarefas` segue viva.
 - Formatos de data diferentes: o CLI lê `dd/MM/yyyy HH:mm`; o formulário do front usa `datetime-local` (`yyyy-MM-ddTHH:mm`); o seed em `tarefas.json` traz só a data (`yyyy-MM-dd`). Por isso, ao editar uma tarefa do seed, o campo de data abre vazio e a validação exige uma data nova.
 - IDs: no Java vêm de um contador estático em `Tarefa`; no front, de `Date.now()`.
 - O texto das tarefas é inserido no HTML sem escape (`innerHTML`). Com a persistência, um conteúdo malformado digitado em uma tarefa volta a cada abertura da página.
@@ -156,18 +157,21 @@ Esses pontos são registro de contexto, não tarefas. Não os corrija fora do es
 
 - Código, mensagens ao usuário e commits em **português**.
 - Indentação de 4 espaços em Java, JS, HTML e CSS.
-- Commits curtos e descritivos, um por tarefa. Os mais recentes usam o prefixo `feat:` (`feat: adiciona classe SelecaoTarefas`); os mais antigos não têm prefixo (`Implementação do alarme`). Branches de feature como `feature/<nome>`; a branch principal é `main`.
+- Comentários só para o porquê que o código não mostra (uma exceção, um contorno, um valor que parece errado mas é intencional) e para atribuições exigidas por licença. Nomes claros no lugar de comentários que descrevem o que o código faz.
+- Commits curtos e descritivos, um por tarefa. Os mais recentes usam prefixo: `feat:` para funcionalidade (`feat: adiciona classe SelecaoTarefas`), `refactor:` para refatoração sem mudança de comportamento, `fix:` para correção e `docs:` para documentação; os mais antigos não têm prefixo (`Implementação do alarme`). Branches de feature como `feature/<nome>`; a branch principal é `main`.
 
 ### Java
 
 - Pacote único `org.example`; uma classe pública por arquivo.
 - Toda classe começa com o bloco Javadoc `@author Guilherme Lima Conte`.
-- Classes em PascalCase e métodos em camelCase, ambos em português (`ConfigTarefas`, `adicionarTarefa`, `buscarTarefaId`).
+- Classes em PascalCase e métodos em camelCase, ambos em português (`ConfigTarefas`, `adicionarTarefa`, `buscarTarefaPorId`).
 - Os atributos de `Tarefa` são em inglês (`name`, `description`, `date`, `priority`, `category`, `status`) e os de `Alarme` em português (`prioridade`, `disparado`). Mantenha o padrão de cada classe; não renomeie.
 - Atributos sempre `private`, expostos por getters/setters. Listas são devolvidas como cópia (`new ArrayList<>(...)`).
-- Validação no construtor com `IllegalArgumentException` e mensagem em português.
+- Validação no construtor com `IllegalArgumentException` e mensagem em português. Faixas de valores em constantes (`PRIORIDADE_MINIMA`, `PRIORIDADE_MAXIMA`), não em números soltos.
+- Busca que pode não encontrar devolve `Optional`, não `null` (`buscarTarefaPorId`).
+- O que depende da hora recebe um `java.time.Clock` (`ConfigTarefas(Clock)`); o construtor sem argumentos usa o relógio do sistema. Nada de `LocalDateTime.now()` sem relógio.
 - Filtros com `stream().filter(...).collect(Collectors.toList())`.
-- Separação de responsabilidades: `Main` cuida só de entrada/saída (um método `private static` por opção do menu, lendo com `scanner.nextLine()` e convertendo); regras e estado ficam em `ConfigTarefas`; `Tarefa` e `Alarme` são modelos.
+- Separação de responsabilidades: `Main` cuida só de entrada/saída (um método `private static` por opção do menu, chamado por `executarOpcao`; a leitura passa por `lerTexto`, `lerInteiro`, `lerData`, `lerPrioridade`, `lerStatus` e `lerOuManter`, e os erros de entrada são tratados em `executarOpcaoEscolhida`, com mensagens para o usuário); regras e estado ficam em `ConfigTarefas`; `Tarefa` e `Alarme` são modelos.
 
 ### Front-end
 
@@ -177,7 +181,9 @@ Esses pontos são registro de contexto, não tarefas. Não os corrija fora do es
 - As classes não acessam o DOM. O que vem de fora, como o storage, entra pelo construtor, para o teste poder passar um falso.
 - O `main.js` cuida da tela (DOM, eventos, alarmes) e usa as classes.
 - `const`/`let`, funções em camelCase e em português (`renderizarTarefas`, `verificarAlarmes`).
-- Estado global em `listaTarefas`; depois de alterá-lo, chame `salvarTarefas()` e `renderizarTarefas()`. Uma alteração que não passa por `salvarTarefas()` se perde na recarga.
+- Estado global em `listaTarefas`; depois de alterá-lo, chame `salvarEAtualizarQuadro()` (ou `salvarTarefas()`, quando o quadro não muda). Uma alteração que não passa por `salvarTarefas()` se perde na recarga.
+- Elementos do DOM usados pelo `main.js` ficam em constantes no topo do arquivo; eventos apontam para funções nomeadas, registradas no fim, antes de `iniciar()`.
+- Constantes de uma classe ficam como campos `static` dela, não no topo do arquivo: sem módulos ES, um `const` de topo vira global na página.
 - Funções chamadas por `onclick` inline são atribuídas a `window` (`window.removerTarefa = function ...`).
 - Renderização com `createElement` + template strings em `innerHTML`.
 - Objetos de tarefa usam as mesmas chaves do modelo Java: `id`, `name`, `description`, `date`, `priority`, `category`, `status`, `alarmes`. Alarmes: `id`, `prioridade`, `disparado`.

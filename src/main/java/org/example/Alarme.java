@@ -3,18 +3,20 @@ package org.example;
 import java.time.LocalDateTime;
 
 /**
- *
  * @author Guilherme Lima Conte
  */
 
 public class Alarme {
-    private int prioridade;
+    public static final int PRIORIDADE_MINIMA = 1;
+    public static final int PRIORIDADE_MAXIMA = 5;
+
+    private final int prioridade;
     private boolean disparado;
 
     public Alarme(int prioridade) {
-        if (prioridade < 1 || prioridade > 5) {
+        if (prioridade < PRIORIDADE_MINIMA || prioridade > PRIORIDADE_MAXIMA) {
             throw new IllegalArgumentException(
-                    "Prioridade do alarme deve ser entre 1 e 5"
+                    "Prioridade do alarme deve ser entre " + PRIORIDADE_MINIMA + " e " + PRIORIDADE_MAXIMA
             );
         }
 
@@ -47,7 +49,7 @@ public class Alarme {
         };
     }
 
-    public LocalDateTime calcularHorario(Tarefa tarefa) {
+    public LocalDateTime calcularHorarioDisparo(Tarefa tarefa) {
         return tarefa.getDate().minusHours(getHorasAntecedencia());
     }
 }

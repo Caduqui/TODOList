@@ -5,7 +5,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- *
  * @author Guilherme Lima Conte
  */
 
@@ -14,21 +13,22 @@ public class Tarefa {
         BACKLOG, TODO, DOING, DONE
     }
 
-    private static int contadorId = 1;
-    private int id;
+    public static final int PRIORIDADE_MINIMA = 1;
+    public static final int PRIORIDADE_MAXIMA = 5;
+
+    private static int proximoId = 1;
+    private final int id;
     private String name;
     private String description;
     private LocalDateTime date;
     private byte priority;
     private String category;
     private TarefaStatus status;
-    private List<Alarme> alarmes;
+    private final List<Alarme> alarmes;
 
     public Tarefa(String name, String description, LocalDateTime date, byte priority, String category) {
-        if (priority < 1 || priority > 5) {
-            throw new IllegalArgumentException("Prioridade deve ser entre 1 e 5");
-        }
-        this.id = contadorId++;
+        validarPrioridade(priority);
+        this.id = proximoId++;
         this.name = name;
         this.description = description;
         this.date = date;
@@ -71,10 +71,16 @@ public class Tarefa {
     }
 
     public void setPriority(byte priority) {
-        if (priority < 1 || priority > 5) {
-            throw new IllegalArgumentException("Prioridade deve ser entre 1 e 5");
-        }
+        validarPrioridade(priority);
         this.priority = priority;
+    }
+
+    public static void validarPrioridade(int priority) {
+        if (priority < PRIORIDADE_MINIMA || priority > PRIORIDADE_MAXIMA) {
+            throw new IllegalArgumentException(
+                    "Prioridade deve ser entre " + PRIORIDADE_MINIMA + " e " + PRIORIDADE_MAXIMA
+            );
+        }
     }
 
     public String getCategory() {
