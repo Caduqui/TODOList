@@ -7,9 +7,19 @@ const contadorSelecao = document.getElementById("contador_selecao");
 const buttonExecutarAcaoMassa = document.getElementById("executarAcaoMassa");
 const selectAcaoMassaStatus = document.getElementById("acao_massa_status");
 const mensagemAcaoMassa = document.getElementById("mensagem_acao_massa");
+
 const armazenamento = new ArmazenamentoTarefas(obterStorage());
 const selecao = new SelecaoTarefas();
 const mudancaStatus = new MudancaStatusEmMassa();
+const validacao = new ValidacaoTarefa(() => new Date());
+
+const camposFormulario = {
+    name: { input: "input_nome", erro: "erro_nome" },
+    description: { input: "input_descricao", erro: "erro_descricao" },
+    date: { input: "input_data", erro: "erro_data" },
+    priority: { input: "input_prioridade", erro: "erro_prioridade" },
+    category: { input: "input_categoria", erro: "erro_categoria" }
+};
 
 let listaTarefas = []
 let edicao = null;
@@ -137,6 +147,7 @@ window.prepararEdicao = function (id) {
         return;
 
     edicao = id;
+    mostrarErros({});
     document.getElementById("input_nome").value = tarefa.name;
     document.getElementById("input_descricao").value = tarefa.description;
     document.getElementById("input_data").value = tarefa.date;
@@ -311,11 +322,28 @@ function renderizarAlarmes(tarefa) {
 }
 
 
+function mostrarErros(erros) {
+    Object.entries(camposFormulario).forEach(([campo, ids]) => {
+        const mensagem = erros[campo] || "";
+
+        document.getElementById(ids.erro).textContent = mensagem;
+        document.getElementById(ids.input).setAttribute("aria-invalid", mensagem ? "true" : "false");
+    });
+}
+
+Object.values(camposFormulario).forEach(ids => {
+    document.getElementById(ids.input).addEventListener("input", () => {
+        document.getElementById(ids.erro).textContent = "";
+        document.getElementById(ids.input).setAttribute("aria-invalid", "false");
+    });
+});
+
 buttoncriarCard.addEventListener("click", () => {
     let divcriarCard = document.querySelector(".criarCard");
 
     edicao = null;
     criarCardForm.reset();
+    mostrarErros({});
     document.getElementById("input_status").value = "BACKLOG";
 
     if (divcriarCard.style.display == "none" || divcriarCard.style.display == "") {
@@ -336,6 +364,19 @@ criarCardForm.addEventListener("submit", (e) => {
         category: document.getElementById("input_categoria").value,
         status: document.getElementById("input_status").value
     };
+
+    const tarefaEditada = listaTarefas.find(t => t.id === edicao);
+    const dataGravada = tarefaEditada ? tarefaEditada.date : undefined;
+    const erros = validacao.validar(dadosTarefa, dataGravada);
+
+    mostrarErros(erros);
+
+    const camposComErro = Object.keys(erros);
+
+    if (camposComErro.length > 0) {
+        document.getElementById(camposFormulario[camposComErro[0]].input).focus();
+        return;
+    }
 
     if (edicao !== null) {
         listaTarefas = listaTarefas.map(t => t.id === edicao ? {...t, ...dadosTarefa} : t);

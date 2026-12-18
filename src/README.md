@@ -62,6 +62,18 @@ Um alarme que já avisou não avisa de novo depois de recarregar a página. Se o
 
 Cada card tem uma caixa de seleção. Marque as tarefas, de qualquer coluna, escolha o status em "Mover para" e clique em "Executar": todas as marcadas mudam de status de uma vez, e uma mensagem informa quantas foram movidas.
 
+**Validação do formulário com Regex**
+
+Ao clicar em "Adicionar Tarefa", tanto na criação quanto na edição, o formulário é validado com expressões regulares e JavaScript. Se algum campo estiver inválido, a tarefa não é salva e uma mensagem aparece logo abaixo do campo, que fica destacado em vermelho:
+
+- Prioridade: precisa ser um número inteiro de 1 a 5, validado com o Regex ^[1-5]$.
+- Data de término: obrigatória, validada com Regex no formato do campo (aaaa-mm-ddThh:mm), precisa existir no calendário e não pode ser anterior à data e hora atuais. Ao editar uma tarefa sem mudar a data, ela é aceita mesmo que já tenha vencido.
+- Nome, descrição e categoria: não podem ficar vazios nem conter só espaços (Regex \S).
+
+Todos os erros aparecem de uma vez, e o cursor vai para o primeiro campo inválido. A mensagem de um campo some assim que ele é corrigido. As regras ficam na classe ValidacaoTarefa, coberta por testes unitários.
+
+Exemplo: ao criar uma tarefa com prioridade 7, aparece "A prioridade deve ser um número inteiro de 1 a 5."; trocando para 3, a tarefa é criada.
+
 **Testes**
 
 Os testes unitários do front-end ficam em `src/test/javascript/front_end` e usam o executor de testes que já vem no Node, sem instalar nada. Cada teste segue o formato given / when / then.
