@@ -12,6 +12,7 @@ const armazenamento = new ArmazenamentoTarefas(obterStorage());
 const selecao = new SelecaoTarefas();
 const mudancaStatus = new MudancaStatusEmMassa();
 const validacao = new ValidacaoTarefa(() => new Date());
+const regraAlarme = new RegraAlarme(() => new Date());
 
 const camposFormulario = {
     name: { input: "input_nome", erro: "erro_nome" },
@@ -208,57 +209,9 @@ document.getElementById("cancelarAlarme").addEventListener("click", () => {
     tarefaAlarmeSelecionado = null;
 });
 
-function getHorasAntecedencia(prioridade) {
-    switch (Number(prioridade)) {
-        case 1:
-            return 2;
-        case 2:
-            return 4;
-        case 3:
-            return 6;
-        case 4:
-            return 12;
-        case 5:
-            return 24;
-        default:
-            throw new Error("Prioridade inválida");
-
-    }
-}
-
-function calcularHorarioAlarme(tarefa, alarme) {
-    const vencimento = new Date(tarefa.date);
-    const horas = getHorasAntecedencia(alarme.prioridade);
-    return new Date(vencimento.getTime() - horas * 60 * 60 * 1000);
-}
-
 function verificarAlarmes() {
-    const agora = new Date();
-
-    listaTarefas.forEach(tarefa => {
-
-        if (tarefa.status === "DONE")
-            return
-
-        if (tarefa.status === "BACKLOG")
-            return
-
-        if (!tarefa.alarmes)
-            return
-
-        const vencimento = new Date(tarefa.date)
-
-        tarefa.alarmes.forEach(alarme => {
-            if (alarme.disparado)
-                return
-
-            const horarioAlarme = calcularHorarioAlarme(tarefa, alarme);
-
-            if (agora >= horarioAlarme && agora < vencimento) {
-                dispararAlarme(tarefa, alarme);
-            }
-        });
-    });
+    regraAlarme.alarmesParaDisparar(listaTarefas)
+        .forEach(({ tarefa, alarme }) => dispararAlarme(tarefa, alarme));
 }
 
 function dispararAlarme(tarefa, alarme) {
@@ -277,7 +230,7 @@ function dispararAlarme(tarefa, alarme) {
         
         <p>A tarefa <strong>${tarefa.name}</strong> está proxíma do vencimento.</p>
         <p>Prioridade do alarme: ${alarme.prioridade}</p>
-        <p>Antecedência: ${getHorasAntecedencia(alarme.prioridade)} horas</p>
+        <p>Antecedência: ${regraAlarme.horasAntecedencia(alarme.prioridade)} horas</p>
         <p>Vencimento: ${new Date(tarefa.date).toLocaleString("pt-BR")}</p>
         <button type="button">Fechar</button>
     `;
@@ -306,7 +259,7 @@ function renderizarAlarmes(tarefa) {
         div.innerHTML = `
             <span>
                 Prioridade ${alarme.prioridade}
-                - ${getHorasAntecedencia(alarme.prioridade)}h antes
+                - ${regraAlarme.horasAntecedencia(alarme.prioridade)}h antes
             </span>
 
             <button
