@@ -2,210 +2,212 @@ package org.example;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.Scanner;
+import java.time.format.DateTimeParseException;
+import java.util.Arrays;
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.Optional;
+import java.util.Scanner;
+import java.util.stream.Collectors;
 
 /**
- *
  * @author Guilherme Lima Conte
  */
 
 public class Main {
     private static final Scanner scanner = new Scanner(System.in);
     private static final ConfigTarefas configTarefas = new ConfigTarefas();
-    private static final DateTimeFormatter dataHora = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+    private static final DateTimeFormatter FORMATO_DATA_HORA = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+
+    private static final int OPCAO_SAIR = 10;
+    private static final String MENU = """
+            Escolha uma opção:
+            1- Adicionar tarefa
+            2- Listar tarefas
+            3- Remover tarefa
+            4- Filtrar por categoria
+            5- Filtrar por prioridade
+            6- Filtrar por status
+            7- Atualizar status de uma tarefa
+            8- Adicionar alarme
+            9- Editar tarefa
+            10- Sair""";
+
+    private static final String STATUS_DISPONIVEIS = Arrays.stream(Tarefa.TarefaStatus.values())
+            .map(Enum::name)
+            .collect(Collectors.joining(", "));
+    private static final String ROTULO_DATA = "Data de vencimento (dd/mm/aaaa HH:mm)";
+    private static final String ROTULO_PRIORIDADE = "Prioridade (1 a 5)";
+    private static final String TAREFA_NAO_ENCONTRADA = "Tarefa não encontrada";
 
     public static void main(String[] args) {
+        boolean executando = true;
 
-        while (true) {
-            System.out.println("Escolha uma opção:");
-            System.out.println("1- Adicionar tarefa");
-            System.out.println("2- Inspecionar tarefas");
-            System.out.println("3- Remover tarefa");
-            System.out.println("4- Filtrar por categoria");
-            System.out.println("5- Filtrar por prioridade");
-            System.out.println("6- Filtrar por status");
-            System.out.println("7- Atualizar status de uma tarefa");
-            System.out.println("8- Adicionar alarme");
-            System.out.println("9- Editar tarefa");
-            System.out.println("10- Sair");
-
-            try {
-                byte opcao = Byte.parseByte(scanner.nextLine());
-                switch (opcao) {
-                    case 1:
-                        adicionarTarefa();
-                        break;
-                    case 2:
-                        inspecionarTarefa();
-                        break;
-                    case 3:
-                        removerTarefa();
-                        break;
-                    case 4:
-                        filtroCategoria();
-                        break;
-                    case 5:
-                        filtroPrioridade();
-                        break;
-                    case 6:
-                        filtroStatus();
-                        break;
-                    case 7:
-                        atualizarStatus();
-                        break;
-                    case 8:
-                        adicionarAlarme();
-                        break;
-                    case 9:
-                        editarTarefa();
-                        break;
-                    case 10:
-                        configTarefas.encerrar();
-                        return;
-                    default:
-                        System.out.println("Opção inválida");
-                }
-            } catch (Exception e) {
-                System.out.println("Erro: " + e.getMessage());
-            }
-
+        while (executando) {
+            System.out.println(MENU);
+            executando = executarOpcaoEscolhida();
         }
+
+        configTarefas.encerrar();
+    }
+
+    private static boolean executarOpcaoEscolhida() {
+        try {
+            return executarOpcao(Integer.parseInt(scanner.nextLine()));
+        } catch (NumberFormatException erro) {
+            System.out.println("Erro: Valor inválido: digite um número inteiro.");
+        } catch (DateTimeParseException erro) {
+            System.out.println("Erro: Data inválida: use o formato dd/MM/aaaa HH:mm.");
+        } catch (IllegalArgumentException erro) {
+            System.out.println("Erro: " + erro.getMessage());
+        } catch (NoSuchElementException entradaEncerrada) {
+            return false;
+        }
+        return true;
+    }
+
+    private static boolean executarOpcao(int opcao) {
+        switch (opcao) {
+            case 1 -> adicionarTarefa();
+            case 2 -> listarTarefas();
+            case 3 -> removerTarefa();
+            case 4 -> filtrarPorCategoria();
+            case 5 -> filtrarPorPrioridade();
+            case 6 -> filtrarPorStatus();
+            case 7 -> atualizarStatus();
+            case 8 -> adicionarAlarme();
+            case 9 -> editarTarefa();
+            case OPCAO_SAIR -> {
+                return false;
+            }
+            default -> System.out.println("Opção inválida");
+        }
+        return true;
     }
 
     private static void adicionarTarefa() {
-        System.out.print("Nome: ");
-        String name = scanner.nextLine();
+        String name = lerTexto("Nome: ");
+        String description = lerTexto("Descrição: ");
+        LocalDateTime date = lerData(ROTULO_DATA + ": ");
+        byte priority = lerPrioridade(ROTULO_PRIORIDADE + ": ");
+        String category = lerTexto("Categoria: ");
 
-        System.out.print("Descrição: ");
-        String description = scanner.nextLine();
-
-        System.out.print("Data de vencimento (dd/mm/aaaa) HH:mm: ");
-        LocalDateTime date = LocalDateTime.parse(scanner.nextLine(), dataHora);
-
-        System.out.print("Prioridade (1 a 5): ");
-        byte priority = Byte.parseByte(scanner.nextLine());
-
-        System.out.print("Categoria: ");
-        String category = scanner.nextLine();
-
-        Tarefa novaTarefa = new Tarefa(name, description, date, priority, category);
-        configTarefas.adicionarTarefa(novaTarefa);
+        configTarefas.adicionarTarefa(new Tarefa(name, description, date, priority, category));
         System.out.println("Tarefa adicionada!");
     }
 
-    private static void inspecionarTarefa() {
-        printTarefa(configTarefas.getTodasTarefas());
-    }
-
-    private static void filtroCategoria() {
-        System.out.print("Digite a categoria: ");
-        String lerCategoria = scanner.nextLine();
-        printTarefa(configTarefas.filtrarPorCategoria(lerCategoria));
-    }
-
-    private static void filtroPrioridade() {
-        System.out.print("Digite a prioridade de 1 a 5:");
-        byte escolhaPrioridade = Byte.parseByte(scanner.nextLine());
-        if (escolhaPrioridade >= 1 && escolhaPrioridade <= 5) {
-            printTarefa(configTarefas.filtrarPorPrioridade(escolhaPrioridade));
-        } else {
-            System.out.println("Opção inválida!");
-        }
-    }
-
-    private static void filtroStatus() {
-        System.out.print("Digite o status (BACKLOG, TODO, DOING, DONE): ");
-        Tarefa.TarefaStatus status = Tarefa.TarefaStatus.valueOf(scanner.nextLine().toUpperCase());
-        printTarefa(configTarefas.filtrarPorStatus(status));
-    }
-
-    private static void atualizarStatus() {
-        System.out.print("ID da tarefa:");
-        int id = Integer.parseInt(scanner.nextLine());
-        System.out.print("Novo status (BACKLOG, TODO, DOING, DONE): ");
-        Tarefa.TarefaStatus status = Tarefa.TarefaStatus.valueOf(scanner.nextLine().toUpperCase());
-
-        if (configTarefas.atualizarStatus(id, status)) {
-            System.out.println("Status atualizado!");
-        } else {
-            System.out.println("Tarefa não encontrada");
-        }
-    }
-
-    private static void editarTarefa() {
-        System.out.print("ID da tarefa: ");
-        int id = Integer.parseInt(scanner.nextLine());
-        Optional<Tarefa> tarefaEncontrada = configTarefas.buscarTarefaPorId(id);
-
-        if (tarefaEncontrada.isEmpty()) {
-            System.out.println("Tarefa não encontrada");
-            return;
-        }
-
-        Tarefa tarefa = tarefaEncontrada.get();
-
-        System.out.print("Nome [" + tarefa.getName() + "]: ");
-        String name = lerOuManter(tarefa.getName());
-
-        System.out.print("Descrição [" + tarefa.getDescription() + "]: ");
-        String description = lerOuManter(tarefa.getDescription());
-
-        System.out.print("Data de vencimento (dd/mm/aaaa) HH:mm [" + tarefa.getDate().format(dataHora) + "]: ");
-        LocalDateTime date = LocalDateTime.parse(lerOuManter(tarefa.getDate().format(dataHora)), dataHora);
-
-        System.out.print("Prioridade (1 a 5) [" + tarefa.getPriority() + "]: ");
-        byte priority = Byte.parseByte(lerOuManter(String.valueOf(tarefa.getPriority())));
-
-        System.out.print("Categoria [" + tarefa.getCategory() + "]: ");
-        String category = lerOuManter(tarefa.getCategory());
-
-        configTarefas.editarTarefa(id, name, description, date, priority, category);
-        System.out.println("Tarefa editada!");
-    }
-
-    private static String lerOuManter(String valorAtual) {
-        String entrada = scanner.nextLine();
-        return entrada.isBlank() ? valorAtual : entrada;
+    private static void listarTarefas() {
+        imprimirTarefas(configTarefas.getTodasTarefas());
     }
 
     private static void removerTarefa() {
-        System.out.print("Insira o id da tarefa a ser removida: ");
-        int id = Integer.parseInt(scanner.nextLine());
-        if (configTarefas.removerTarefa(id)) {
-            System.out.println("Tarefa removida!");
-        } else {
-            System.out.println("Tarefa não encontrada");
-        }
+        boolean removeu = configTarefas.removerTarefa(lerInteiro("ID da tarefa a ser removida: "));
+        informarResultado(removeu, "Tarefa removida!");
     }
 
-    private static void printTarefa(List<Tarefa> tarefas) {
-        if (tarefas.isEmpty()) {
-            System.out.println("Nenhuma tarefa encontrada");
-        } else {
-            System.out.println("Lista de tarefas:");
-            tarefas.forEach(System.out::println);
-        }
+    private static void filtrarPorCategoria() {
+        imprimirTarefas(configTarefas.filtrarPorCategoria(lerTexto("Digite a categoria: ")));
+    }
+
+    private static void filtrarPorPrioridade() {
+        imprimirTarefas(configTarefas.filtrarPorPrioridade(lerPrioridade("Digite a prioridade de 1 a 5: ")));
+    }
+
+    private static void filtrarPorStatus() {
+        imprimirTarefas(configTarefas.filtrarPorStatus(lerStatus("Digite o status")));
+    }
+
+    private static void atualizarStatus() {
+        int id = lerInteiro("ID da tarefa: ");
+        Tarefa.TarefaStatus status = lerStatus("Novo status");
+        informarResultado(configTarefas.atualizarStatus(id, status), "Status atualizado!");
     }
 
     private static void adicionarAlarme() {
-        System.out.println("Insira o id da tarefa que você deseja adicionar o alarme: ");
-        int id = Integer.parseInt(scanner.nextLine());
-        Optional<Tarefa> tarefaSelecionada = configTarefas.buscarTarefaPorId(id);
+        lerTarefaPorId().ifPresent(tarefa -> {
+            Alarme alarme = new Alarme(lerInteiro("Prioridade do alarme (1 a 5): "));
+            configTarefas.adicionarAlarme(tarefa, alarme);
+            System.out.println("Alarme adicionado");
+        });
+    }
 
-        if (tarefaSelecionada.isEmpty()) {
-        System.out.println("tarefa não existe");
-        return;
+    private static void editarTarefa() {
+        lerTarefaPorId().ifPresent(Main::editarCampos);
+    }
+
+    private static void editarCampos(Tarefa tarefa) {
+        String name = lerOuManter("Nome", tarefa.getName());
+        String description = lerOuManter("Descrição", tarefa.getDescription());
+        LocalDateTime date = converterData(lerOuManter(ROTULO_DATA, tarefa.getDate().format(FORMATO_DATA_HORA)));
+        byte priority = converterPrioridade(lerOuManter(ROTULO_PRIORIDADE, String.valueOf(tarefa.getPriority())));
+        String category = lerOuManter("Categoria", tarefa.getCategory());
+
+        boolean editou = configTarefas.editarTarefa(tarefa.getId(), name, description, date, priority, category);
+        informarResultado(editou, "Tarefa editada!");
+    }
+
+    private static Optional<Tarefa> lerTarefaPorId() {
+        Optional<Tarefa> tarefa = configTarefas.buscarTarefaPorId(lerInteiro("ID da tarefa: "));
+
+        if (tarefa.isEmpty()) {
+            System.out.println(TAREFA_NAO_ENCONTRADA);
+        }
+        return tarefa;
+    }
+
+    private static void informarResultado(boolean encontrou, String mensagemDeSucesso) {
+        System.out.println(encontrou ? mensagemDeSucesso : TAREFA_NAO_ENCONTRADA);
+    }
+
+    private static void imprimirTarefas(List<Tarefa> tarefas) {
+        if (tarefas.isEmpty()) {
+            System.out.println("Nenhuma tarefa encontrada");
+            return;
         }
 
-        System.out.println("Digite a prioridade do alarme (1 a 5): ");
+        System.out.println("Lista de tarefas:");
+        tarefas.forEach(System.out::println);
+    }
 
-        int prioridade = Integer.parseInt(scanner.nextLine());
-        Alarme alarme = new Alarme(prioridade);
+    private static String lerTexto(String rotulo) {
+        System.out.print(rotulo);
+        return scanner.nextLine();
+    }
 
-        configTarefas.adicionarAlarme(tarefaSelecionada.get(), alarme);
+    private static int lerInteiro(String rotulo) {
+        return Integer.parseInt(lerTexto(rotulo));
+    }
 
-        System.out.println("Alarme adicionado");
+    private static LocalDateTime lerData(String rotulo) {
+        return converterData(lerTexto(rotulo));
+    }
+
+    private static byte lerPrioridade(String rotulo) {
+        return converterPrioridade(lerTexto(rotulo));
+    }
+
+    private static Tarefa.TarefaStatus lerStatus(String rotulo) {
+        String status = lerTexto(rotulo + " (" + STATUS_DISPONIVEIS + "): ").toUpperCase();
+
+        try {
+            return Tarefa.TarefaStatus.valueOf(status);
+        } catch (IllegalArgumentException erro) {
+            throw new IllegalArgumentException("Status inválido: use " + STATUS_DISPONIVEIS + ".");
+        }
+    }
+
+    private static String lerOuManter(String rotulo, String valorAtual) {
+        String entrada = lerTexto(rotulo + " [" + valorAtual + "]: ");
+        return entrada.isBlank() ? valorAtual : entrada;
+    }
+
+    private static LocalDateTime converterData(String texto) {
+        return LocalDateTime.parse(texto, FORMATO_DATA_HORA);
+    }
+
+    private static byte converterPrioridade(String texto) {
+        int prioridade = Integer.parseInt(texto);
+        Tarefa.validarPrioridade(prioridade);
+        return (byte) prioridade;
     }
 }
