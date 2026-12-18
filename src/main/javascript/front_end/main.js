@@ -7,6 +7,7 @@ const contadorSelecao = document.getElementById("contador_selecao");
 const buttonExecutarAcaoMassa = document.getElementById("executarAcaoMassa");
 const selectAcaoMassaStatus = document.getElementById("acao_massa_status");
 const mensagemAcaoMassa = document.getElementById("mensagem_acao_massa");
+
 const armazenamento = new ArmazenamentoTarefas(obterStorage());
 const selecao = new SelecaoTarefas();
 const mudancaStatus = new MudancaStatusEmMassa();

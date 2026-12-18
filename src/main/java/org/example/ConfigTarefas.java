@@ -44,8 +44,7 @@ public class ConfigTarefas {
     public boolean atualizarStatus(int id, Tarefa.TarefaStatus novoStatus) {
         for (Tarefa t : tarefas) {
             if (t.getId() == id) {
-                boolean saiuDoBacklog = t.getStatus() == Tarefa.TarefaStatus.BACKLOG
-                        && novoStatus != Tarefa.TarefaStatus.BACKLOG;
+                boolean saiuDoBacklog = t.getStatus() == Tarefa.TarefaStatus.BACKLOG && novoStatus != Tarefa.TarefaStatus.BACKLOG;
                 t.setStatus(novoStatus);
                 if (saiuDoBacklog) {
                     reconferirAlarmes(t);

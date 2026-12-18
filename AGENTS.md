@@ -16,7 +16,7 @@ TODOList é um gerenciador de tarefas com duas partes **independentes** (não h�
 | Adicionar tarefa (nome, descrição, vencimento, prioridade 1–5, categoria) | sim | sim |
 | Listar tarefas | sim | sim (kanban) |
 | Remover tarefa por ID | sim | sim |
-| Editar tarefa | não | sim |
+| Editar tarefa (nome, descrição, vencimento, prioridade, categoria) | sim | sim |
 | Atualizar status (`BACKLOG`, `TODO`, `DOING`, `DONE`) | sim | sim (via edição) |
 | Filtrar por categoria, prioridade e status | sim | não |
 | Ordenação por prioridade (5 = mais alta, vem primeiro) | sim | sim |
@@ -50,13 +50,13 @@ TODOList é um gerenciador de tarefas com duas partes **independentes** (não h�
 - **Falha ao gravar:** a página segue funcionando em memória e mostra o aviso `#aviso_storage`.
 - **Status em massa:** o usuário marca os cards pelo checkbox, escolhe o destino em "Mover para" e clica em "Executar". Só muda o status de quem difere do destino, e nenhum outro campo é alterado. A seleção vale enquanto a página está aberta, não é gravada e é limpa depois de executar.
 
-A especificação completa está em `docs/spec.md` e o plano de implementação em `docs/plano.md`.
+A especificação completa está em `docs/feature/persistenciaLocalStorage/spec.md` e o plano de implementação em `docs/feature/persistenciaLocalStorage/plano.md`.
 
 ## Stack e estrutura
 
-- **Java 25** (JDK configurado no IntelliJ), sem dependências de runtime.
-- **Gradle 9.6.0** via wrapper, apenas com o plugin `java` (não há plugin `application`).
-- **JUnit Jupiter** (BOM 6.0.0) já configurado em `build.gradle`, mas ainda sem testes.
+- **Java 25** (JDK configurado no IntelliJ), sem dependências de runtime. O `build.gradle` não fixa a versão do Java: no terminal, o Gradle usa o JDK do `JAVA_HOME` (verificado com o 17).
+- **Gradle 9.6.0** via wrapper, apenas com o plugin `groovy` (não há plugin `application`). O código de produção continua em Java; o Groovy é usado só nos testes.
+- **Testes de back-end:** Spock 2.5 (`spock-bom 2.5-groovy-5.0`) sobre a JUnit Platform (`junit-bom 6.0.0`), configurados em `build.gradle`.
 - **Front-end:** HTML, CSS e JavaScript puros. Sem npm, sem bundler, sem framework, sem módulos ES.
 - **Testes de front-end:** executor de testes que já vem no Node (`node --test`), sem dependências. Verificado com o Node 24.
 - IDE: IntelliJ IDEA.
@@ -66,8 +66,8 @@ TODOList/
 ├── build.gradle, settings.gradle     # build Gradle (Groovy DSL)
 ├── gradlew, gradlew.bat, gradle/     # wrapper
 ├── docs/
-│   ├── spec.md                       # especificação: coluna BACKLOG (Parte A) e local storage + status em massa (Parte B)
-│   └── plano.md                      # plano de implementação da Parte B, em tarefas
+│   └── feature/                      # uma pasta por feature, com spec.md e plano.md
+│       └── persistenciaLocalStorage/ # coluna BACKLOG (Parte A) e local storage + status em massa (Parte B)
 └── src/
     ├── README.md                     # README do projeto (fica em src/, não na raiz)
     ├── main/
@@ -85,13 +85,16 @@ TODOList/
     │       ├── style.css
     │       ├── tarefas.json              # dados iniciais (seed), lidos só na primeira visita
     │       └── assets/                   # ícones PNG (editar, lixeira, alarme)
-    └── test/javascript/front_end/        # testes unitários das classes do front-end
-        ├── ArmazenamentoTarefas.test.js
-        ├── SelecaoTarefas.test.js
-        └── MudancaStatusEmMassa.test.js
+    └── test/
+        ├── groovy/org/example/           # specs Spock do back-end
+        │   ├── TarefaSpec.groovy
+        │   ├── AlarmeSpec.groovy
+        │   └── ConfigTarefasSpec.groovy
+        └── javascript/front_end/         # testes unitários das classes do front-end
+            ├── ArmazenamentoTarefas.test.js
+            ├── SelecaoTarefas.test.js
+            └── MudancaStatusEmMassa.test.js
 ```
-
-`src/test/java/` ainda não existe: o back-end não tem testes.
 
 ## Como executar e testar
 
@@ -104,15 +107,16 @@ Comandos a partir da raiz do repositório. No PowerShell use `.\gradlew.bat`; no
 # executar o CLI (não existe a task `gradlew run`)
 java -cp build/classes/java/main org.example.Main
 
-# rodar apenas os testes Java
+# rodar apenas os testes do back-end (Spock)
 ./gradlew test
 
 # rodar os testes do front-end
 node --test "src/test/javascript/**/*.test.js"
 ```
 
+- O `java` usado para executar precisa ser da mesma versão (ou mais nova) que o JDK que compilou. Neste ambiente o `java` do `PATH` é o 1.8 e falha com `UnsupportedClassVersionError`; `$JAVA_HOME/bin/java -cp build/classes/java/main org.example.Main` funciona (verificado).
 - Pelo IntelliJ: abrir `Main.java` e executar o método `main` (Shift+F10).
-- **Testes Java:** hoje `./gradlew test` termina com `NO-SOURCE`. Testes novos vão em `src/test/java/org/example/`, com JUnit Jupiter.
+- **Testes do back-end:** `./gradlew test` roda as specs Spock de `src/test/groovy/org/example/` (51 testes em `TarefaSpec`, `AlarmeSpec` e `ConfigTarefasSpec`; verificado com sucesso). Os relatórios ficam em `build/reports/tests/test/index.html`. O `Main` (entrada e saída do menu) não tem teste automatizado.
 - **Testes de front-end:** testes unitários cobrem as três classes (`ArmazenamentoTarefas`, `SelecaoTarefas`, `MudancaStatusEmMassa`). O padrão precisa ir entre aspas; passar só a pasta (`node --test src/test/javascript/`) não funciona no Node 24. O `main.js`, que liga as classes à tela, não tem teste automatizado: a verificação dele é manual no navegador.
 - **Front-end:** precisa ser servido por HTTP, porque `main.js` usa `fetch("tarefas.json")` e isso falha ao abrir o `index.html` direto do disco (`file://`). Use o servidor embutido do IntelliJ (botão de abrir no navegador sobre o `index.html`) ou qualquer servidor estático apontando para `src/main/javascript/front_end/`.
 - **Dados no navegador:** para conferir o que está gravado, abra DevTools → Application → Local Storage. Para voltar ao seed, apague a chave `todolist.tarefas` e recarregue; alterar o `tarefas.json` não reflete em um navegador que já tem a chave.
@@ -120,11 +124,11 @@ node --test "src/test/javascript/**/*.test.js"
 ### Pontos de atenção conhecidos
 
 - O `src/README.md` indica `cd src/main/org.example`; o caminho real é `src/main/java/org/example`.
-- No CLI, depois que um alarme é agendado, a opção `9- Sair` não encerra o processo: a thread do `ScheduledExecutorService` em `ConfigTarefas` segue viva.
+- No CLI, depois que um alarme é agendado, a opção `10- Sair` não encerra o processo: a thread do `ScheduledExecutorService` em `ConfigTarefas` segue viva.
 - Formatos de data diferentes: o CLI lê `dd/MM/yyyy HH:mm`; o formulário do front usa `datetime-local` (`yyyy-MM-ddTHH:mm`); o seed em `tarefas.json` traz só a data (`yyyy-MM-dd`).
 - IDs: no Java vêm de um contador estático em `Tarefa`; no front, de `Date.now()`.
 - O texto das tarefas é inserido no HTML sem escape (`innerHTML`). Com a persistência, um conteúdo malformado digitado em uma tarefa volta a cada abertura da página.
-- No front-end, um alarme já disparado não é rearmado quando a data da tarefa é editada.
+- Um alarme já disparado não é rearmado quando a data da tarefa é editada, nem no front-end nem no CLI (`ConfigTarefas.editarTarefa`).
 - Abas abertas ao mesmo tempo não se sincronizam: vale a última gravação no local storage.
 
 Esses pontos são registro de contexto, não tarefas. Não os corrija fora do escopo pedido.
@@ -163,6 +167,13 @@ Esses pontos são registro de contexto, não tarefas. Não os corrija fora do es
 - IDs e classes HTML/CSS em português, em sua maioria `snake_case` (`input_nome`, `cards_container`, `alarme_container`), com alguns em camelCase já existentes (`criarCardForm`, `buttonCriarCard`). Siga o padrão do elemento vizinho.
 - Os `id` das colunas do kanban (`BACKLOG`, `TODO`, `DOING`, `DONE`) são iguais aos valores de `status`; `renderizarTarefas` depende disso.
 
+### Testes de back-end
+
+- Uma spec Spock `NomeDaClasseSpec.groovy` por classe, em `src/test/groovy/org/example/`, estendendo `spock.lang.Specification`, com o mesmo bloco Javadoc `@author` das classes Java.
+- Nome de cada feature method em português, entre aspas, descrevendo o comportamento (`def "editar a prioridade reordena a lista"()`).
+- Corpo dividido pelos blocos `given:`, `when:` e `then:`, cada um com uma descrição em português; casos parametrizados com `where:` e `#variavel` no nome.
+- Teste antes do código, como no front-end.
+
 ### Testes de front-end
 
 - Um arquivo `NomeDaClasse.test.js` por classe, em `src/test/javascript/front_end/`, usando `node:test` e `node:assert/strict`.
@@ -176,7 +187,7 @@ Não faça nada disto sem pedir antes:
 
 - Alterar ou remover funcionalidades existentes fora do escopo da feature solicitada, incluindo corrigir os pontos de atenção listados acima.
 - Refatorar, reformatar, renomear ou traduzir código que não faz parte da tarefa.
-- Mudar regras de domínio (faixa de prioridade, ordenação, valores de status, status inicial, regras de disparo ou tabela de antecedência dos alarmes) além do que está previsto em `docs/spec.md`.
+- Mudar regras de domínio (faixa de prioridade, ordenação, valores de status, status inicial, regras de disparo ou tabela de antecedência dos alarmes) além do que está previsto na spec da feature (`docs/feature/<nome>/spec.md`).
 - Renomear atributos de `Tarefa`/`Alarme` ou chaves dos objetos JSON/JS.
 - Renomear a chave `todolist.tarefas` ou mudar o formato do que é gravado nela: isso inutiliza os dados já salvos nos navegadores.
 - Adicionar dependências, plugins Gradle, frameworks ou ferramentas de build (npm, bundlers, Spring etc.).
