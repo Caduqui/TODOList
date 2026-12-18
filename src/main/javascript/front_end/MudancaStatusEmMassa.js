@@ -1,22 +1,12 @@
 class MudancaStatusEmMassa {
     aplicar(tarefas, ids, statusDestino) {
-        let alteradas = 0;
+        const tarefasAlteradas = tarefas.filter(tarefa => ids.includes(tarefa.id) && tarefa.status !== statusDestino);
 
-        tarefas.forEach(tarefa => {
-            if (!ids.includes(tarefa.id)) {
-                return;
-            }
-
-            // tarefa que já está no destino não conta como alterada
-            if (tarefa.status === statusDestino) {
-                return;
-            }
-
+        tarefasAlteradas.forEach(tarefa => {
             tarefa.status = statusDestino;
-            alteradas++;
         });
 
-        return alteradas;
+        return tarefasAlteradas.length;
     }
 
     resumo(quantidade, statusDestino) {
