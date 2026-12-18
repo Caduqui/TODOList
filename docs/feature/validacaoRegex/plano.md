@@ -90,7 +90,7 @@ Verificado com o Node 24 (30 testes passando antes da feature). Os testes cobrem
   - `style.css`: estilo do campo inválido e da mensagem.
 - **Testes:** não há teste automatizado para a tela; a suíte inteira precisa continuar passando.
 - **Validação manual:** CA-01, CA-02, CA-04 e CA-08 a CA-11. Conferir também que uma criação válida continua aparecendo no quadro e sobrevivendo à recarga.
-- **Situação:** pendente.
+- **Situação:** implementada, aguardando conferência do autor. O agente conferiu CA-01, CA-02, CA-04 e CA-08 a CA-11 no Chrome por script e o layout por captura de tela; a recarga e a interação com o teclado não foram conferidas.
 
 ### 5. Limpar os erros
 

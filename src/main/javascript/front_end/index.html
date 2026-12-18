@@ -56,12 +56,17 @@
 
     <div class="criarCard_container">
         <div class="criarCard">
-            <form id="criarCardForm" >
-                <input type="text" id="input_nome" required placeholder="Digite o nome da tarefa">
-                <input type="text" id="input_descricao" required placeholder="Digite a descrição da tarefa">
-                <input type="datetime-local" id="input_data" required placeholder="Digite a data de vencimento">
-                <input type="number" id="input_prioridade" min="1" max="5" required placeholder="Digite o grau de prioridade (1 a 5)">
-                <input type="text" id="input_categoria" required placeholder="Digite a categoria da tarefa">
+            <form id="criarCardForm" novalidate>
+                <input type="text" id="input_nome" required placeholder="Digite o nome da tarefa" aria-describedby="erro_nome">
+                <p class="erro_campo" id="erro_nome"></p>
+                <input type="text" id="input_descricao" required placeholder="Digite a descrição da tarefa" aria-describedby="erro_descricao">
+                <p class="erro_campo" id="erro_descricao"></p>
+                <input type="datetime-local" id="input_data" required placeholder="Digite a data de vencimento" aria-describedby="erro_data">
+                <p class="erro_campo" id="erro_data"></p>
+                <input type="number" id="input_prioridade" min="1" max="5" required placeholder="Digite o grau de prioridade (1 a 5)" aria-describedby="erro_prioridade">
+                <p class="erro_campo" id="erro_prioridade"></p>
+                <input type="text" id="input_categoria" required placeholder="Digite a categoria da tarefa" aria-describedby="erro_categoria">
+                <p class="erro_campo" id="erro_categoria"></p>
 
                 <select id="input_status" required>
                     <option value="BACKLOG">BACKLOG</option>
@@ -109,6 +114,7 @@
 <script src="ArmazenamentoTarefas.js"></script>
 <script src="SelecaoTarefas.js"></script>
 <script src="MudancaStatusEmMassa.js"></script>
+<script src="ValidacaoTarefa.js"></script>
 <script src="main.js"></script>
 </body>
 </html>

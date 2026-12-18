@@ -77,7 +77,7 @@ button {
     right: 45%;
     top: 40%;
     width: 20rem;
-    height: 20rem;
+    min-height: 20rem;
     background-color: #E9ECEF;
 }
 
@@ -107,6 +107,21 @@ button {
 
 .criarCardForm input {
     width: 18rem;
+}
+
+#criarCardForm input[aria-invalid="true"] {
+    border: 2px solid #B02A37;
+}
+
+.erro_campo {
+    margin: -0.25rem 0 0;
+    color: #B02A37;
+    font-family: "Inter", sans-serif;
+    font-size: 12px;
+}
+
+.erro_campo:empty {
+    display: none;
 }
 
 .criarCardForm button {
