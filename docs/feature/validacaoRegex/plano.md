@@ -67,7 +67,7 @@ Verificado com o Node 24 (30 testes passando antes da feature). Os testes cobrem
   - given uma data passada diferente da `dataGravada`, when validar, then devolve a mensagem da RN-04;
   - given uma data fora do formato igual à `dataGravada`, when validar, then devolve "Data de término inválida.".
 - **Validação:** testes passam (CA-05, CA-06, CA-07). Nada muda na tela.
-- **Situação:** pendente.
+- **Situação:** concluída.
 
 ### 3. Validação completa
 
