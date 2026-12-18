@@ -2,7 +2,7 @@
 
 Branch: `feature/validacaoRegex` · Escopo: front-end (`src/main/javascript/front_end/`). O CLI não muda.
 
-Situação: **aprovada, em implementação.** Plano em `docs/feature/validacaoRegex/plano.md`.
+Situação: **implementada.** Plano em `docs/feature/validacaoRegex/plano.md`.
 
 ## 1. Contexto e objetivo
 

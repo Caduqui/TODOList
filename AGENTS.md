@@ -24,10 +24,11 @@ TODOList é um gerenciador de tarefas com duas partes **independentes** (não h�
 | Listar e excluir alarmes | não | sim |
 | Persistência das tarefas e dos alarmes (local storage) | não | sim |
 | Mudar o status de várias tarefas de uma vez | não | sim |
+| Validação do formulário de tarefa com Regex e mensagens de erro | não | sim |
 
 ### Regras de domínio
 
-- Prioridade da tarefa: inteiro de 1 a 5; a lista é sempre reordenada de forma decrescente.
+- Prioridade da tarefa: inteiro de 1 a 5; a lista é sempre reordenada de forma decrescente. A faixa está em `Tarefa.java` (construtor e `setPriority`), no Regex `^[1-5]$` de `ValidacaoTarefa.js` e no `min`/`max` de `#input_prioridade` em `index.html`; uma mudança precisa ser feita nos três lugares.
 - Status, nesta ordem: `BACKLOG`, `TODO`, `DOING`, `DONE`.
 - Status inicial de toda tarefa: `BACKLOG`. No front-end o formulário abre em `BACKLOG` e deixa escolher outro; no CLI não há escolha na criação.
 - Alarme: tem prioridade própria de 1 a 5, que define a antecedência em relação ao vencimento:
@@ -52,6 +53,18 @@ TODOList é um gerenciador de tarefas com duas partes **independentes** (não h�
 
 A especificação completa está em `docs/feature/persistenciaLocalStorage/spec.md` e o plano de implementação em `docs/feature/persistenciaLocalStorage/plano.md`.
 
+### Regras do front-end: validação do formulário de tarefa
+
+- **Quando valida:** ao enviar o formulário de criar ou editar tarefa. Com qualquer erro, nada é gravado e o formulário fica aberto com o que foi digitado. Tarefas já gravadas e o seed não são validados na carga.
+- **Prioridade:** Regex `^[1-5]$`.
+- **Data de término:** obrigatória, Regex do formato `aaaa-mm-ddThh:mm` do `datetime-local`, data existente no calendário e não anterior à data e hora atuais, comparando até o minuto (o minuto atual é aceito). Na edição, se a data não mudou em relação à gravada, a comparação com agora não é feita: uma tarefa vencida pode ser editada sem adiar o vencimento.
+- **Nome, descrição e categoria:** ao menos um caractere que não seja espaço (Regex `\S`). O valor é gravado como foi digitado, sem `trim`.
+- **Status:** não é validado; o seletor só oferece os quatro valores.
+- **Mensagens:** abaixo de cada campo (`#erro_nome`, `#erro_descricao`, `#erro_data`, `#erro_prioridade`, `#erro_categoria`), todas de uma vez, com `aria-invalid` no campo e foco no primeiro inválido. O formulário tem `novalidate`: os balões nativos do navegador não aparecem. O erro de um campo some ao digitar nele, e abrir o formulário (criar ou editar) começa sem erros.
+- **Onde fica:** as regras e os textos das mensagens estão em `ValidacaoTarefa.js`; o `main.js` só liga a classe ao formulário (`camposFormulario`, `mostrarErros`).
+
+Spec e plano em `docs/feature/validacaoRegex/`.
+
 ## Stack e estrutura
 
 - **Java 25** (JDK configurado no IntelliJ), sem dependências de runtime. O `build.gradle` não fixa a versão do Java: no terminal, o Gradle usa o JDK do `JAVA_HOME` (verificado com o 17).
@@ -67,7 +80,8 @@ TODOList/
 ├── gradlew, gradlew.bat, gradle/     # wrapper
 ├── docs/
 │   └── feature/                      # uma pasta por feature, com spec.md e plano.md
-│       └── persistenciaLocalStorage/ # coluna BACKLOG (Parte A) e local storage + status em massa (Parte B)
+│       ├── persistenciaLocalStorage/ # coluna BACKLOG (Parte A) e local storage + status em massa (Parte B)
+│       └── validacaoRegex/           # validação do formulário de tarefa com Regex
 └── src/
     ├── README.md                     # README do projeto (fica em src/, não na raiz)
     ├── main/
@@ -82,6 +96,7 @@ TODOList/
     │       ├── ArmazenamentoTarefas.js   # leitura e gravação da lista no local storage
     │       ├── SelecaoTarefas.js         # ids das tarefas marcadas e texto do contador
     │       ├── MudancaStatusEmMassa.js   # troca de status das marcadas e mensagem de resumo
+    │       ├── ValidacaoTarefa.js        # regras de validação do formulário de tarefa e mensagens de erro
     │       ├── style.css
     │       ├── tarefas.json              # dados iniciais (seed), lidos só na primeira visita
     │       └── assets/                   # ícones PNG (editar, lixeira, alarme)
@@ -93,7 +108,8 @@ TODOList/
         └── javascript/front_end/         # testes unitários das classes do front-end
             ├── ArmazenamentoTarefas.test.js
             ├── SelecaoTarefas.test.js
-            └── MudancaStatusEmMassa.test.js
+            ├── MudancaStatusEmMassa.test.js
+            └── ValidacaoTarefa.test.js
 ```
 
 ## Como executar e testar
@@ -117,7 +133,7 @@ node --test "src/test/javascript/**/*.test.js"
 - O `java` usado para executar precisa ser da mesma versão (ou mais nova) que o JDK que compilou. Neste ambiente o `java` do `PATH` é o 1.8 e falha com `UnsupportedClassVersionError`; `$JAVA_HOME/bin/java -cp build/classes/java/main org.example.Main` funciona (verificado).
 - Pelo IntelliJ: abrir `Main.java` e executar o método `main` (Shift+F10).
 - **Testes do back-end:** `./gradlew test` roda as specs Spock de `src/test/groovy/org/example/` (51 testes em `TarefaSpec`, `AlarmeSpec` e `ConfigTarefasSpec`; verificado com sucesso). Os relatórios ficam em `build/reports/tests/test/index.html`. O `Main` (entrada e saída do menu) não tem teste automatizado.
-- **Testes de front-end:** testes unitários cobrem as três classes (`ArmazenamentoTarefas`, `SelecaoTarefas`, `MudancaStatusEmMassa`). O padrão precisa ir entre aspas; passar só a pasta (`node --test src/test/javascript/`) não funciona no Node 24. O `main.js`, que liga as classes à tela, não tem teste automatizado: a verificação dele é manual no navegador.
+- **Testes de front-end:** testes unitários cobrem as quatro classes (`ArmazenamentoTarefas`, `SelecaoTarefas`, `MudancaStatusEmMassa`, `ValidacaoTarefa`), 50 testes ao todo (verificado). O padrão precisa ir entre aspas; passar só a pasta (`node --test src/test/javascript/`) não funciona no Node 24. O `main.js`, que liga as classes à tela, não tem teste automatizado: a verificação dele é manual no navegador.
 - **Front-end:** precisa ser servido por HTTP, porque `main.js` usa `fetch("tarefas.json")` e isso falha ao abrir o `index.html` direto do disco (`file://`). Use o servidor embutido do IntelliJ (botão de abrir no navegador sobre o `index.html`) ou qualquer servidor estático apontando para `src/main/javascript/front_end/`.
 - **Dados no navegador:** para conferir o que está gravado, abra DevTools → Application → Local Storage. Para voltar ao seed, apague a chave `todolist.tarefas` e recarregue; alterar o `tarefas.json` não reflete em um navegador que já tem a chave.
 
@@ -125,11 +141,12 @@ node --test "src/test/javascript/**/*.test.js"
 
 - O `src/README.md` indica `cd src/main/org.example`; o caminho real é `src/main/java/org/example`.
 - No CLI, depois que um alarme é agendado, a opção `10- Sair` não encerra o processo: a thread do `ScheduledExecutorService` em `ConfigTarefas` segue viva.
-- Formatos de data diferentes: o CLI lê `dd/MM/yyyy HH:mm`; o formulário do front usa `datetime-local` (`yyyy-MM-ddTHH:mm`); o seed em `tarefas.json` traz só a data (`yyyy-MM-dd`).
+- Formatos de data diferentes: o CLI lê `dd/MM/yyyy HH:mm`; o formulário do front usa `datetime-local` (`yyyy-MM-ddTHH:mm`); o seed em `tarefas.json` traz só a data (`yyyy-MM-dd`). Por isso, ao editar uma tarefa do seed, o campo de data abre vazio e a validação exige uma data nova.
 - IDs: no Java vêm de um contador estático em `Tarefa`; no front, de `Date.now()`.
 - O texto das tarefas é inserido no HTML sem escape (`innerHTML`). Com a persistência, um conteúdo malformado digitado em uma tarefa volta a cada abertura da página.
 - Um alarme já disparado não é rearmado quando a data da tarefa é editada, nem no front-end nem no CLI (`ConfigTarefas.editarTarefa`).
 - Abas abertas ao mesmo tempo não se sincronizam: vale a última gravação no local storage.
+- A validação do formulário existe só no front-end: o CLI aceita vencimento no passado e texto só com espaços.
 
 Esses pontos são registro de contexto, não tarefas. Não os corrija fora do escopo pedido.
 

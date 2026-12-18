@@ -2,7 +2,7 @@
 
 Implementa `docs/feature/validacaoRegex/spec.md`. Os códigos `RN-xx` e `CA-xx` são as regras e os critérios de aceite da spec.
 
-Situação: **aprovado.**
+Situação: **aprovado; tarefas 1 a 6 implementadas.**
 
 ## Decisões de implementação
 
@@ -109,7 +109,11 @@ Verificado com o Node 24 (30 testes passando antes da feature). Os testes cobrem
   - todos os critérios de aceite repassados, dizendo como cada um foi verificado;
   - funcionalidades da seção "Impacto" da spec conferidas: criar, editar, remover, status em massa, alarmes e recarga;
   - nenhum arquivo fora do escopo alterado em relação à `main`.
-- **Situação:** pendente.
+- **Situação:** concluída. Resultado:
+  - `node --test "src/test/javascript/**/*.test.js"`: 50 de 50; `./gradlew test --rerun`: sucesso (51 specs Spock).
+  - Critérios por teste unitário: CA-03, CA-05, CA-06, CA-07. Pelo agente no Chrome, por script: CA-01, CA-02, CA-04, CA-08 a CA-11 e CA-13; CA-12 com teclas reais. Conferência do autor pendente para as tarefas 4 e 5.
+  - Regressão no Chrome: criar em TODO, editar a prioridade (reordena), adicionar e excluir alarme, status em massa, recarga (dados mantidos) e remover. Tudo funcionou.
+  - Escopo: em relação à `main`, além dos arquivos da feature, só entraram `.idea/vcs.xml`, a formatação de `ConfigTarefas.java` e a mudança de pasta das specs antigas, que já estavam pendentes antes da branch e foram commitadas pelo autor no primeiro commit.
 
 ## Pendências
 
