@@ -79,7 +79,7 @@ Verificado com o Node 24 (30 testes passando antes da feature). Os testes cobrem
   - given só a prioridade e a categoria inválidas, when validar, then devolve só essas duas chaves;
   - given uma data passada igual à `dataGravada`, when validar, then não há erro de data.
 - **Validação:** testes passam. Nada muda na tela.
-- **Situação:** pendente.
+- **Situação:** concluída.
 
 ### 4. Ligação com o formulário
 

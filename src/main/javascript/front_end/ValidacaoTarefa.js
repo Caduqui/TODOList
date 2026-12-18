@@ -3,6 +3,26 @@ class ValidacaoTarefa {
         this.relogio = relogio;
     }
 
+    validar(dados, dataGravada) {
+        const resultados = {
+            name: this.validarTexto(dados.name, "Informe o nome da tarefa."),
+            description: this.validarTexto(dados.description, "Informe a descrição da tarefa."),
+            date: this.validarData(dados.date, dataGravada),
+            priority: this.validarPrioridade(dados.priority),
+            category: this.validarTexto(dados.category, "Informe a categoria da tarefa.")
+        };
+
+        const erros = {};
+
+        Object.entries(resultados).forEach(([campo, mensagem]) => {
+            if (mensagem !== null) {
+                erros[campo] = mensagem;
+            }
+        });
+
+        return erros;
+    }
+
     validarPrioridade(valor) {
         if (/^[1-5]$/.test(valor)) {
             return null;

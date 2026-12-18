@@ -8,6 +8,17 @@ const MENSAGEM_DATA_VAZIA = "Informe a data de término.";
 const MENSAGEM_DATA_INVALIDA = "Data de término inválida.";
 const MENSAGEM_DATA_PASSADA = "A data de término não pode ser anterior à data e hora atuais.";
 
+function dadosValidos() {
+    return {
+        name: "Estudar Regex",
+        description: "Ler sobre expressões regulares",
+        date: "2030-01-11T18:00",
+        priority: "3",
+        category: "Estudos",
+        status: "BACKLOG"
+    };
+}
+
 function criarValidacao(agora = new Date(2030, 0, 10, 10, 0)) {
     return new ValidacaoTarefa(() => agora);
 }
@@ -193,6 +204,76 @@ describe("ValidacaoTarefa", () => {
 
             // then
             assert.equal(resultado, MENSAGEM_DATA_INVALIDA);
+        });
+    });
+
+    describe("validar", () => {
+        it("given todos os campos válidos, when validar, then devolve um objeto vazio", () => {
+            // given
+            const validacao = criarValidacao();
+
+            // when
+            const erros = validacao.validar(dadosValidos());
+
+            // then
+            assert.deepEqual(erros, {});
+        });
+
+        it("given todos os campos vazios, when validar, then devolve os cinco erros na ordem do formulário", () => {
+            // given
+            const validacao = criarValidacao();
+            const dados = { name: "", description: "", date: "", priority: "", category: "", status: "BACKLOG" };
+
+            // when
+            const erros = validacao.validar(dados);
+
+            // then
+            assert.deepEqual(Object.entries(erros), [
+                ["name", MENSAGEM_NOME],
+                ["description", "Informe a descrição da tarefa."],
+                ["date", MENSAGEM_DATA_VAZIA],
+                ["priority", MENSAGEM_PRIORIDADE],
+                ["category", "Informe a categoria da tarefa."]
+            ]);
+        });
+
+        it("given só a prioridade e a categoria inválidas, when validar, then devolve só esses dois erros", () => {
+            // given
+            const validacao = criarValidacao();
+            const dados = { ...dadosValidos(), priority: "7", category: "   " };
+
+            // when
+            const erros = validacao.validar(dados);
+
+            // then
+            assert.deepEqual(erros, {
+                priority: MENSAGEM_PRIORIDADE,
+                category: "Informe a categoria da tarefa."
+            });
+        });
+
+        it("given uma data passada igual à data gravada, when validar, then não há erro de data", () => {
+            // given
+            const validacao = criarValidacao();
+            const dados = { ...dadosValidos(), date: "2026-08-18T09:00" };
+
+            // when
+            const erros = validacao.validar(dados, "2026-08-18T09:00");
+
+            // then
+            assert.deepEqual(erros, {});
+        });
+
+        it("given uma data passada sem data gravada, when validar, then devolve o erro de data passada", () => {
+            // given
+            const validacao = criarValidacao();
+            const dados = { ...dadosValidos(), date: "2026-08-18T09:00" };
+
+            // when
+            const erros = validacao.validar(dados);
+
+            // then
+            assert.deepEqual(erros, { date: MENSAGEM_DATA_PASSADA });
         });
     });
 });
