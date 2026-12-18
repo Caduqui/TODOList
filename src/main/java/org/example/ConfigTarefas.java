@@ -1,5 +1,6 @@
 package org.example;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -10,16 +11,21 @@ import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 /**
- *
  * @author Guilherme Lima Conte
  */
 
 public class ConfigTarefas {
     private final List<Tarefa> tarefas;
     private final ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(1);
+    private final Clock relogio;
 
     public ConfigTarefas() {
+        this(Clock.systemDefaultZone());
+    }
+
+    public ConfigTarefas(Clock relogio) {
         this.tarefas = new ArrayList<>();
+        this.relogio = relogio;
     }
 
     public void adicionarTarefa(Tarefa tarefa) {
@@ -71,15 +77,17 @@ public class ConfigTarefas {
     }
 
     private void reconferirAlarmes(Tarefa tarefa) {
-        LocalDateTime agora = LocalDateTime.now();
+        LocalDateTime agora = LocalDateTime.now(relogio);
 
         for (Alarme alarme : tarefa.getAlarmes()) {
-            LocalDateTime horarioAlarme = alarme.calcularHorarioDisparo(tarefa);
-
-            if (!agora.isBefore(horarioAlarme) && agora.isBefore(tarefa.getDate())) {
+            if (estaNaJanelaDeDisparo(tarefa, alarme, agora)) {
                 dispararAlarme(tarefa, alarme);
             }
         }
+    }
+
+    private boolean estaNaJanelaDeDisparo(Tarefa tarefa, Alarme alarme, LocalDateTime agora) {
+        return !agora.isBefore(alarme.calcularHorarioDisparo(tarefa)) && agora.isBefore(tarefa.getDate());
     }
 
     public List<Tarefa> getTodasTarefas() {
@@ -108,14 +116,12 @@ public class ConfigTarefas {
     }
 
     public void agendarAlarme(Tarefa tarefa, Alarme alarme) {
-        LocalDateTime agora = LocalDateTime.now();
-        LocalDateTime horarioAlarme = alarme.calcularHorarioDisparo(tarefa);
+        LocalDateTime agora = LocalDateTime.now(relogio);
+        long esperaEmMilissegundos = Duration.between(agora, alarme.calcularHorarioDisparo(tarefa)).toMillis();
 
-        long delay = Duration.between(agora, horarioAlarme).toMillis();
-
-        if (delay > 0) {
-            scheduler.schedule( () -> dispararAlarme(tarefa, alarme), delay, TimeUnit.MILLISECONDS);
-        } else if (agora.isBefore(tarefa.getDate())) {
+        if (esperaEmMilissegundos > 0) {
+            scheduler.schedule(() -> dispararAlarme(tarefa, alarme), esperaEmMilissegundos, TimeUnit.MILLISECONDS);
+        } else if (estaNaJanelaDeDisparo(tarefa, alarme, agora)) {
             dispararAlarme(tarefa, alarme);
         }
     }

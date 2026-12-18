@@ -2,10 +2,11 @@ package org.example
 
 import spock.lang.Specification
 
+import java.time.Clock
 import java.time.LocalDateTime
+import java.time.ZoneOffset
 
 /**
- *
  * @author Guilherme Lima Conte
  */
 
@@ -14,6 +15,10 @@ class ConfigTarefasSpec extends Specification {
     static final LocalDateTime VENCIMENTO = LocalDateTime.of(2030, 1, 10, 18, 0)
 
     ConfigTarefas configTarefas = new ConfigTarefas()
+
+    private static ConfigTarefas configTarefasEm(LocalDateTime agora) {
+        new ConfigTarefas(Clock.fixed(agora.toInstant(ZoneOffset.UTC), ZoneOffset.UTC))
+    }
 
     private static Tarefa novaTarefa(String name, int priority, String category) {
         new Tarefa(name, "Descrição de " + name, VENCIMENTO, priority as byte, category)
@@ -152,9 +157,10 @@ class ConfigTarefasSpec extends Specification {
         !atualizou
     }
 
-    def "tarefa que sai do BACKLOG dispara o alarme pendente"() {
-        given: "uma tarefa em BACKLOG que vence em 1 hora, com alarme de 2 horas de antecedência"
-        def tarefa = new Tarefa("Pagar conta", "Boleto", LocalDateTime.now().plusHours(1), 3 as byte, "Casa")
+    def "tarefa que sai do BACKLOG às #agora.toLocalTime() com alarme das 16h e vencimento às 18h: disparado = #disparado"() {
+        given: "um relógio fixo e uma tarefa em BACKLOG com alarme de 2 horas de antecedência"
+        def configTarefas = configTarefasEm(agora)
+        def tarefa = novaTarefa("Pagar conta", 3, "Casa")
         configTarefas.adicionarTarefa(tarefa)
         def alarme = new Alarme(1)
         configTarefas.adicionarAlarme(tarefa, alarme)
@@ -162,8 +168,36 @@ class ConfigTarefasSpec extends Specification {
         when: "a tarefa sai do BACKLOG"
         configTarefas.atualizarStatus(tarefa.id, Tarefa.TarefaStatus.TODO)
 
-        then: "o alarme dispara"
-        alarme.disparado
+        then: "só dispara entre o horário do alarme, inclusive, e o vencimento, exclusive"
+        alarme.disparado == disparado
+
+        where:
+        agora                         | disparado
+        VENCIMENTO.minusMinutes(121)  | false
+        VENCIMENTO.minusHours(2)      | true
+        VENCIMENTO.minusMinutes(1)    | true
+        VENCIMENTO                    | false
+    }
+
+    def "adicionar alarme às #agora.toLocalTime() numa tarefa em TODO que vence às 18h: disparado = #disparado"() {
+        given: "um relógio fixo e uma tarefa em TODO"
+        def configTarefas = configTarefasEm(agora)
+        def tarefa = novaTarefa("Pagar conta", 3, "Casa")
+        tarefa.status = Tarefa.TarefaStatus.TODO
+        configTarefas.adicionarTarefa(tarefa)
+        def alarme = new Alarme(1)
+
+        when: "adiciona um alarme de 2 horas de antecedência"
+        configTarefas.adicionarAlarme(tarefa, alarme)
+
+        then: "dispara na hora só se já estiver na janela de disparo"
+        alarme.disparado == disparado
+
+        where:
+        agora                         | disparado
+        VENCIMENTO.minusMinutes(121)  | false
+        VENCIMENTO.minusHours(2)      | true
+        VENCIMENTO                    | false
     }
 
     def "editar todos os campos de uma tarefa"() {
