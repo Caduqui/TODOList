@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Scanner;
 import java.util.List;
+import java.util.Optional;
 
 /**
  *
@@ -100,14 +101,14 @@ public class Main {
     private static void filtroCategoria() {
         System.out.print("Digite a categoria: ");
         String lerCategoria = scanner.nextLine();
-        printTarefa(configTarefas.getTarefasCategoria(lerCategoria));
+        printTarefa(configTarefas.filtrarPorCategoria(lerCategoria));
     }
 
     private static void filtroPrioridade() {
         System.out.print("Digite a prioridade de 1 a 5:");
         byte escolhaPrioridade = Byte.parseByte(scanner.nextLine());
         if (escolhaPrioridade >= 1 && escolhaPrioridade <= 5) {
-            printTarefa(configTarefas.getTarefasPrioridade(escolhaPrioridade));
+            printTarefa(configTarefas.filtrarPorPrioridade(escolhaPrioridade));
         } else {
             System.out.println("Opção inválida!");
         }
@@ -116,7 +117,7 @@ public class Main {
     private static void filtroStatus() {
         System.out.print("Digite o status (BACKLOG, TODO, DOING, DONE): ");
         Tarefa.TarefaStatus status = Tarefa.TarefaStatus.valueOf(scanner.nextLine().toUpperCase());
-        printTarefa(configTarefas.getTarefasStatus(status));
+        printTarefa(configTarefas.filtrarPorStatus(status));
     }
 
     private static void atualizarStatus() {
@@ -135,12 +136,14 @@ public class Main {
     private static void editarTarefa() {
         System.out.print("ID da tarefa: ");
         int id = Integer.parseInt(scanner.nextLine());
-        Tarefa tarefa = configTarefas.buscarTarefaId(id);
+        Optional<Tarefa> tarefaEncontrada = configTarefas.buscarTarefaPorId(id);
 
-        if (tarefa == null) {
+        if (tarefaEncontrada.isEmpty()) {
             System.out.println("Tarefa não encontrada");
             return;
         }
+
+        Tarefa tarefa = tarefaEncontrada.get();
 
         System.out.print("Nome [" + tarefa.getName() + "]: ");
         String name = lerOuManter(tarefa.getName());
@@ -188,9 +191,9 @@ public class Main {
     private static void adicionarAlarme() {
         System.out.println("Insira o id da tarefa que você deseja adicionar o alarme: ");
         int id = Integer.parseInt(scanner.nextLine());
-        Tarefa tarefaSelecionada = configTarefas.buscarTarefaId(id);
+        Optional<Tarefa> tarefaSelecionada = configTarefas.buscarTarefaPorId(id);
 
-        if (tarefaSelecionada == null) {
+        if (tarefaSelecionada.isEmpty()) {
         System.out.println("tarefa não existe");
         return;
         }
@@ -200,7 +203,7 @@ public class Main {
         int prioridade = Integer.parseInt(scanner.nextLine());
         Alarme alarme = new Alarme(prioridade);
 
-        configTarefas.adicionarAlarme(tarefaSelecionada, alarme);
+        configTarefas.adicionarAlarme(tarefaSelecionada.get(), alarme);
 
         System.out.println("Alarme adicionado");
     }

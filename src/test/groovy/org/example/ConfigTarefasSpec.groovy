@@ -77,10 +77,10 @@ class ConfigTarefasSpec extends Specification {
         configTarefas.adicionarTarefa(tarefa)
 
         when: "busca pelo id dela"
-        def encontrada = configTarefas.buscarTarefaId(tarefa.id)
+        def encontrada = configTarefas.buscarTarefaPorId(tarefa.id)
 
         then: "devolve essa tarefa"
-        encontrada.is(tarefa)
+        encontrada.get().is(tarefa)
     }
 
     def "buscar tarefa por id que não existe"() {
@@ -88,10 +88,10 @@ class ConfigTarefasSpec extends Specification {
         configTarefas.adicionarTarefa(novaTarefa("Estudar", 3, "Estudos"))
 
         when: "busca por um id que não existe"
-        def encontrada = configTarefas.buscarTarefaId(-1)
+        def encontrada = configTarefas.buscarTarefaPorId(-1)
 
-        then: "devolve null"
-        encontrada == null
+        then: "devolve um Optional vazio"
+        encontrada.isEmpty()
     }
 
     def "filtrar por categoria ignorando maiúsculas e minúsculas"() {
@@ -101,7 +101,7 @@ class ConfigTarefasSpec extends Specification {
         configTarefas.adicionarTarefa(novaTarefa("Revisar", 1, "Estudos"))
 
         when: "filtra por ESTUDOS"
-        def filtradas = configTarefas.getTarefasCategoria("ESTUDOS")
+        def filtradas = configTarefas.filtrarPorCategoria("ESTUDOS")
 
         then: "devolve só as da categoria Estudos"
         filtradas*.name == ["Estudar", "Revisar"]
@@ -113,7 +113,7 @@ class ConfigTarefasSpec extends Specification {
         configTarefas.adicionarTarefa(novaTarefa("Tranquila", 1, "Trabalho"))
 
         when: "filtra pela prioridade 5"
-        def filtradas = configTarefas.getTarefasPrioridade(5)
+        def filtradas = configTarefas.filtrarPorPrioridade(5)
 
         then: "devolve só as de prioridade 5"
         filtradas*.name == ["Urgente"]
@@ -127,7 +127,7 @@ class ConfigTarefasSpec extends Specification {
         configTarefas.atualizarStatus(fazendo.id, Tarefa.TarefaStatus.DOING)
 
         when: "filtra por DOING"
-        def filtradas = configTarefas.getTarefasStatus(Tarefa.TarefaStatus.DOING)
+        def filtradas = configTarefas.filtrarPorStatus(Tarefa.TarefaStatus.DOING)
 
         then: "devolve só a que está em DOING"
         filtradas == [fazendo]
