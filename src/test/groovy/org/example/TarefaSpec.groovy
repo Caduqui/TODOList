@@ -72,6 +72,23 @@ class TarefaSpec extends Specification {
         tarefa.status == Tarefa.TarefaStatus.DOING
     }
 
+    def "status #status permite alarme: #permite"() {
+        given: "um status da tabela do where"
+
+        when: "consulta se ele permite alarme"
+        def resposta = status.permiteAlarme()
+
+        then: "só TODO e DOING permitem"
+        resposta == permite
+
+        where:
+        status                      | permite
+        Tarefa.TarefaStatus.BACKLOG | false
+        Tarefa.TarefaStatus.TODO    | true
+        Tarefa.TarefaStatus.DOING   | true
+        Tarefa.TarefaStatus.DONE    | false
+    }
+
     def "trocar #campo da tarefa"() {
         given: "uma tarefa"
         def tarefa = novaTarefa()
