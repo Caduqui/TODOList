@@ -28,7 +28,7 @@ Implementa `docs/feature/designPatterns/spec.md`. Os códigos `RN-xx` e `CA-xx` 
   - sair do `BACKLOG` dispara os pendentes só dentro da janela;
   - mudança que não parte do `BACKLOG` não dispara os pendentes.
 - **Validação:** `./gradlew build` (CA-02, CA-03, CA-04).
-- **Situação:** pendente.
+- **Situação:** concluída.
 
 ### 3. Strategy e Static Factory Method nos filtros
 

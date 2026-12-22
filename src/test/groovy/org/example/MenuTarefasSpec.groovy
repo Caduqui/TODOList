@@ -17,7 +17,7 @@ class MenuTarefasSpec extends Specification {
 
     Agendador agendador = Mock()
     ServicoAlarmes servicoAlarmes = new ServicoAlarmes(agendador, Mock(NotificadorAlarme), RELOGIO)
-    ConfigTarefas configTarefas = new ConfigTarefas(servicoAlarmes)
+    ConfigTarefas configTarefas = new ConfigTarefas()
     def saida = new ByteArrayOutputStream()
 
     private String executarCom(Object... linhas) {

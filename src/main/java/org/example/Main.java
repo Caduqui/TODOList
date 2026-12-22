@@ -13,7 +13,8 @@ public class Main {
         ServicoAlarmes servicoAlarmes = new ServicoAlarmes(
                 agendador, new NotificadorConsole(System.out), Clock.systemDefaultZone()
         );
-        ConfigTarefas configTarefas = new ConfigTarefas(servicoAlarmes);
+        ConfigTarefas configTarefas = new ConfigTarefas();
+        configTarefas.adicionarObservador(servicoAlarmes);
         EntradaConsole entrada = new EntradaConsole(new Scanner(System.in), System.out);
 
         new MenuTarefas(configTarefas, servicoAlarmes, entrada, System.out).executar();

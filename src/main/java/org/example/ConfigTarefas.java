@@ -13,11 +13,15 @@ import java.util.stream.Collectors;
 
 public class ConfigTarefas {
     private final List<Tarefa> tarefas;
-    private final ServicoAlarmes servicoAlarmes;
+    private final List<ObservadorTarefas> observadores;
 
-    public ConfigTarefas(ServicoAlarmes servicoAlarmes) {
+    public ConfigTarefas() {
         this.tarefas = new ArrayList<>();
-        this.servicoAlarmes = servicoAlarmes;
+        this.observadores = new ArrayList<>();
+    }
+
+    public void adicionarObservador(ObservadorTarefas observador) {
+        observadores.add(observador);
     }
 
     public void adicionarTarefa(Tarefa tarefa) {
@@ -36,12 +40,11 @@ public class ConfigTarefas {
         }
 
         Tarefa tarefa = tarefaEncontrada.get();
-        boolean saiuDoBacklog = tarefa.getStatus() == Tarefa.TarefaStatus.BACKLOG
-                && novoStatus != Tarefa.TarefaStatus.BACKLOG;
+        Tarefa.TarefaStatus statusAnterior = tarefa.getStatus();
         tarefa.setStatus(novoStatus);
 
-        if (saiuDoBacklog) {
-            servicoAlarmes.dispararPendentes(tarefa);
+        if (statusAnterior != novoStatus) {
+            observadores.forEach(observador -> observador.statusAlterado(tarefa, statusAnterior));
         }
         return true;
     }
