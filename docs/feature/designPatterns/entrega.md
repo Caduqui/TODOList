@@ -38,14 +38,7 @@ Refatoração do back-end Java com dois problemas como alvo: o acoplamento entre
 - **Command:** `OpcaoMenu` guarda número, rótulo e ação de cada opção, e o menu executa a escolhida sem saber o que ela faz.
 - **Injeção de dependências:** as classes recebem pelo construtor o que usam, e só o `Main` escolhe as implementações.
 
-## Padrões avaliados e não aplicados
+## Padrões que foram pensados mas não aplicados
 
 - **Singleton:** criaria estado global e atrapalharia os testes. O `Main` já cria uma única instância de cada objeto.
 - **Factory para `Tarefa`:** a tarefa só é criada em um ponto do código.
-- **Template Method:** não há algoritmos com o mesmo esqueleto que justifiquem herança.
-
-## Verificação
-
-- **Testes:** `./gradlew build` passa com 106 testes no back-end. Eram 96 antes da refatoração.
-- **Execução:** a mesma sequência de entradas, com as dez opções do menu, um alarme disparando e entradas inválidas, foi executada na versão da `main` e nesta. As saídas são idênticas.
-- **Dependências:** nenhuma nova.
