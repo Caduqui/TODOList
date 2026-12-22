@@ -49,10 +49,10 @@ Os testes seguem as mesmas pastas em `src/test/`.
 ### 3. Back-end: controllers de tarefa e alarme
 
 - **O que:** criar `TarefaController` e `AlarmeController`; o `MenuTarefas` passa a usar só os controllers; o texto da tarefa vai para `FormatadorTarefa` (RN-03, RN-04, RN-06).
-- **Arquivos:** criar as três classes e suas specs; alterar `MenuTarefas`, `Tarefa`, `Main`, `MenuTarefasSpec` e `TarefaSpec`.
+- **Arquivos:** criar as três classes e suas specs; alterar `MenuTarefas`, `Tarefa`, `Main` e `MenuTarefasSpec`.
 - **Testes:** criar, listar, filtrar, editar, remover e mudar status pelo controller, incluindo id inexistente; adicionar alarme; texto da tarefa igual ao atual.
 - **Validação:** `./gradlew build` (CA-02).
-- **Situação:** pendente.
+- **Situação:** concluída.
 
 ### 4. Back-end: categorias
 

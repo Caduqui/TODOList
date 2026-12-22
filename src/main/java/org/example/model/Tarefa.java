@@ -116,12 +116,6 @@ public class Tarefa {
     public List<Alarme> getAlarmes() {
         return new ArrayList<>(alarmes);
     }
-
-    @Override
-    public String toString() {
-        return String.format("Id: %d\n Nome: %s\n Descrição: %s\n data: %s\n prioridade: %d\n categoria: %s\n Status: %s",
-                id, name, description, date, priority, category, status);
-    }
 }
 
 

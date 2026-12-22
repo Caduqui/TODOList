@@ -1,9 +1,7 @@
 package org.example.view;
 
-import org.example.model.Alarme;
-import org.example.model.FiltroTarefa;
-import org.example.model.RepositorioTarefas;
-import org.example.model.ServicoAlarmes;
+import org.example.controller.AlarmeController;
+import org.example.controller.TarefaController;
 import org.example.model.Tarefa;
 
 import java.io.PrintStream;
@@ -22,16 +20,17 @@ public class MenuTarefas {
     private static final String ROTULO_PRIORIDADE = "Prioridade (1 a 5)";
     private static final String TAREFA_NAO_ENCONTRADA = "Tarefa não encontrada";
 
-    private final RepositorioTarefas repositorioTarefas;
-    private final ServicoAlarmes servicoAlarmes;
+    private final TarefaController tarefaController;
+    private final AlarmeController alarmeController;
     private final EntradaConsole entrada;
     private final PrintStream saida;
+    private final FormatadorTarefa formatador = new FormatadorTarefa();
     private final List<OpcaoMenu> opcoes;
     private boolean executando;
 
-    public MenuTarefas(RepositorioTarefas repositorioTarefas, ServicoAlarmes servicoAlarmes, EntradaConsole entrada, PrintStream saida) {
-        this.repositorioTarefas = repositorioTarefas;
-        this.servicoAlarmes = servicoAlarmes;
+    public MenuTarefas(TarefaController tarefaController, AlarmeController alarmeController, EntradaConsole entrada, PrintStream saida) {
+        this.tarefaController = tarefaController;
+        this.alarmeController = alarmeController;
         this.entrada = entrada;
         this.saida = saida;
         this.opcoes = List.of(
@@ -94,42 +93,41 @@ public class MenuTarefas {
         byte priority = entrada.lerPrioridade(ROTULO_PRIORIDADE + ": ");
         String category = entrada.lerTexto("Categoria: ");
 
-        repositorioTarefas.adicionarTarefa(new Tarefa(name, description, date, priority, category));
+        tarefaController.adicionar(name, description, date, priority, category);
         saida.println("Tarefa adicionada!");
     }
 
     private void listarTarefas() {
-        imprimirTarefas(repositorioTarefas.getTodasTarefas());
+        imprimirTarefas(tarefaController.listar());
     }
 
     private void removerTarefa() {
-        boolean removeu = repositorioTarefas.removerTarefa(entrada.lerInteiro("ID da tarefa a ser removida: "));
+        boolean removeu = tarefaController.remover(entrada.lerInteiro("ID da tarefa a ser removida: "));
         informarResultado(removeu, "Tarefa removida!");
     }
 
     private void filtrarPorCategoria() {
-        imprimirTarefas(repositorioTarefas.filtrar(FiltroTarefa.porCategoria(entrada.lerTexto("Digite a categoria: "))));
+        imprimirTarefas(tarefaController.filtrarPorCategoria(entrada.lerTexto("Digite a categoria: ")));
     }
 
     private void filtrarPorPrioridade() {
-        imprimirTarefas(repositorioTarefas.filtrar(FiltroTarefa.porPrioridade(entrada.lerPrioridade("Digite a prioridade de 1 a 5: "))));
+        imprimirTarefas(tarefaController.filtrarPorPrioridade(entrada.lerPrioridade("Digite a prioridade de 1 a 5: ")));
     }
 
     private void filtrarPorStatus() {
-        imprimirTarefas(repositorioTarefas.filtrar(FiltroTarefa.porStatus(entrada.lerStatus("Digite o status"))));
+        imprimirTarefas(tarefaController.filtrarPorStatus(entrada.lerStatus("Digite o status")));
     }
 
     private void atualizarStatus() {
         int id = entrada.lerInteiro("ID da tarefa: ");
         Tarefa.TarefaStatus status = entrada.lerStatus("Novo status");
-        informarResultado(repositorioTarefas.atualizarStatus(id, status), "Status atualizado!");
+        informarResultado(tarefaController.atualizarStatus(id, status), "Status atualizado!");
     }
 
     private void adicionarAlarme() {
         lerTarefaPorId().ifPresent(tarefa -> {
-            Alarme alarme = new Alarme(entrada.lerInteiro("Prioridade do alarme (1 a 5): "));
-            servicoAlarmes.adicionarAlarme(tarefa, alarme);
-            saida.println("Alarme adicionado");
+            int prioridade = entrada.lerInteiro("Prioridade do alarme (1 a 5): ");
+            informarResultado(alarmeController.adicionar(tarefa.getId(), prioridade), "Alarme adicionado");
         });
     }
 
@@ -144,12 +142,12 @@ public class MenuTarefas {
         byte priority = entrada.lerPrioridadeOuManter(ROTULO_PRIORIDADE, tarefa.getPriority());
         String category = entrada.lerTextoOuManter("Categoria", tarefa.getCategory());
 
-        boolean editou = repositorioTarefas.editarTarefa(tarefa.getId(), name, description, date, priority, category);
+        boolean editou = tarefaController.editar(tarefa.getId(), name, description, date, priority, category);
         informarResultado(editou, "Tarefa editada!");
     }
 
     private Optional<Tarefa> lerTarefaPorId() {
-        Optional<Tarefa> tarefa = repositorioTarefas.buscarTarefaPorId(entrada.lerInteiro("ID da tarefa: "));
+        Optional<Tarefa> tarefa = tarefaController.buscarPorId(entrada.lerInteiro("ID da tarefa: "));
 
         if (tarefa.isEmpty()) {
             saida.println(TAREFA_NAO_ENCONTRADA);
@@ -168,6 +166,6 @@ public class MenuTarefas {
         }
 
         saida.println("Lista de tarefas:");
-        tarefas.forEach(saida::println);
+        tarefas.forEach(tarefa -> saida.println(formatador.formatar(tarefa)));
     }
 }

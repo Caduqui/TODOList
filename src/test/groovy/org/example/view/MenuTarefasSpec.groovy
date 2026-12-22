@@ -1,5 +1,7 @@
 package org.example.view
 
+import org.example.controller.AlarmeController
+import org.example.controller.TarefaController
 import org.example.model.Agendador
 import org.example.model.NotificadorAlarme
 import org.example.model.RepositorioTarefas
@@ -29,7 +31,12 @@ class MenuTarefasSpec extends Specification {
     private String executarCom(Object... linhas) {
         def saidaDoMenu = new PrintStream(saida, true, "UTF-8")
         def entrada = new EntradaConsole(new Scanner(linhas.join("\n") + "\n"), saidaDoMenu)
-        new MenuTarefas(repositorioTarefas, servicoAlarmes, entrada, saidaDoMenu).executar()
+        new MenuTarefas(
+                new TarefaController(repositorioTarefas),
+                new AlarmeController(repositorioTarefas, servicoAlarmes),
+                entrada,
+                saidaDoMenu
+        ).executar()
         saida.toString("UTF-8")
     }
 

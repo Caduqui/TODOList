@@ -1,5 +1,7 @@
 package org.example;
 
+import org.example.controller.AlarmeController;
+import org.example.controller.TarefaController;
 import org.example.model.AgendadorExecutor;
 import org.example.model.RepositorioTarefas;
 import org.example.model.ServicoAlarmes;
@@ -24,7 +26,10 @@ public class Main {
         repositorioTarefas.adicionarObservador(servicoAlarmes);
         EntradaConsole entrada = new EntradaConsole(new Scanner(System.in), System.out);
 
-        new MenuTarefas(repositorioTarefas, servicoAlarmes, entrada, System.out).executar();
+        TarefaController tarefaController = new TarefaController(repositorioTarefas);
+        AlarmeController alarmeController = new AlarmeController(repositorioTarefas, servicoAlarmes);
+
+        new MenuTarefas(tarefaController, alarmeController, entrada, System.out).executar();
         agendador.encerrar();
     }
 }
