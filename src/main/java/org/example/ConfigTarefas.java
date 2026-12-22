@@ -69,16 +69,8 @@ public class ConfigTarefas {
         return new ArrayList<>(tarefas);
     }
 
-    public List<Tarefa> filtrarPorCategoria(String category) {
-        return tarefas.stream().filter(tarefa -> tarefa.getCategory().equalsIgnoreCase(category)).collect(Collectors.toList());
-    }
-
-    public List<Tarefa> filtrarPorPrioridade(int priority) {
-        return tarefas.stream().filter(tarefa -> tarefa.getPriority() == priority).collect(Collectors.toList());
-    }
-
-    public List<Tarefa> filtrarPorStatus(Tarefa.TarefaStatus status) {
-        return tarefas.stream().filter(tarefa -> tarefa.getStatus() == status).collect(Collectors.toList());
+    public List<Tarefa> filtrar(FiltroTarefa filtro) {
+        return tarefas.stream().filter(filtro::aceita).collect(Collectors.toList());
     }
 
     public Optional<Tarefa> buscarTarefaPorId(int id) {

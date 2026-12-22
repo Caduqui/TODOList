@@ -38,7 +38,7 @@ Implementa `docs/feature/designPatterns/spec.md`. Os códigos `RN-xx` e `CA-xx` 
   - cada fábrica aceita e recusa a tarefa certa, com a categoria ignorando maiúsculas e minúsculas;
   - `filtrar` devolve só as tarefas aceitas, na ordem da lista.
 - **Validação:** `./gradlew build` (CA-05).
-- **Situação:** pendente.
+- **Situação:** concluída.
 
 ### 4. Regressão, documentação e entrega
 

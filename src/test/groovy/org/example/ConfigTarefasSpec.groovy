@@ -88,43 +88,30 @@ class ConfigTarefasSpec extends Specification {
         encontrada.isEmpty()
     }
 
-    def "filtrar por categoria ignorando maiúsculas e minúsculas"() {
-        given: "tarefas de categorias diferentes"
+    def "filtrar devolve só as tarefas aceitas pelo filtro, na ordem da lista"() {
+        given: "três tarefas e um filtro que recusa a de nome Média"
+        configTarefas.adicionarTarefa(novaTarefa("Baixa", 1, "Casa"))
+        configTarefas.adicionarTarefa(novaTarefa("Média", 3, "Casa"))
+        configTarefas.adicionarTarefa(novaTarefa("Alta", 5, "Casa"))
+        FiltroTarefa filtro = { Tarefa tarefa -> tarefa.name != "Média" }
+
+        when: "filtra"
+        def filtradas = configTarefas.filtrar(filtro)
+
+        then: "devolve as outras duas, por prioridade decrescente"
+        filtradas*.name == ["Alta", "Baixa"]
+    }
+
+    def "filtrar sem nenhuma tarefa aceita"() {
+        given: "uma tarefa cadastrada e um filtro que recusa todas"
         configTarefas.adicionarTarefa(novaTarefa("Estudar", 3, "Estudos"))
-        configTarefas.adicionarTarefa(novaTarefa("Lavar louça", 2, "Casa"))
-        configTarefas.adicionarTarefa(novaTarefa("Revisar", 1, "Estudos"))
+        FiltroTarefa filtro = { Tarefa tarefa -> false }
 
-        when: "filtra por ESTUDOS"
-        def filtradas = configTarefas.filtrarPorCategoria("ESTUDOS")
+        when: "filtra"
+        def filtradas = configTarefas.filtrar(filtro)
 
-        then: "devolve só as da categoria Estudos"
-        filtradas*.name == ["Estudar", "Revisar"]
-    }
-
-    def "filtrar por prioridade"() {
-        given: "tarefas de prioridades 5 e 1"
-        configTarefas.adicionarTarefa(novaTarefa("Urgente", 5, "Trabalho"))
-        configTarefas.adicionarTarefa(novaTarefa("Tranquila", 1, "Trabalho"))
-
-        when: "filtra pela prioridade 5"
-        def filtradas = configTarefas.filtrarPorPrioridade(5)
-
-        then: "devolve só as de prioridade 5"
-        filtradas*.name == ["Urgente"]
-    }
-
-    def "filtrar por status"() {
-        given: "uma tarefa em DOING e outra em BACKLOG"
-        def fazendo = novaTarefa("Fazendo", 3, "Trabalho")
-        configTarefas.adicionarTarefa(fazendo)
-        configTarefas.adicionarTarefa(novaTarefa("Parada", 3, "Trabalho"))
-        configTarefas.atualizarStatus(fazendo.id, Tarefa.TarefaStatus.DOING)
-
-        when: "filtra por DOING"
-        def filtradas = configTarefas.filtrarPorStatus(Tarefa.TarefaStatus.DOING)
-
-        then: "devolve só a que está em DOING"
-        filtradas == [fazendo]
+        then: "devolve uma lista vazia"
+        filtradas.isEmpty()
     }
 
     def "atualizar o status de uma tarefa"() {
