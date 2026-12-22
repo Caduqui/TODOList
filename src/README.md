@@ -160,6 +160,18 @@ O back-end recebeu padrões de projeto em dois pontos que dificultavam a evoluç
 
 O motivo de cada padrão, e os que foram avaliados e não aplicados, estão em `docs/feature/designPatterns/entrega.md`. O back-end passou de 96 para 106 testes.
 
+**Refatoração (MVC)**
+
+O back-end e o front-end foram divididos em Models, Views e Controllers, preparando a futura migração para frameworks. O que o usuário vê não mudou.
+
+- **Model:** os dados e as regras. No Java, tarefas, alarmes, categorias e os repositórios; no front-end, a lista de tarefas, a gravação, a validação e as regras de alarme.
+- **View:** o que aparece e o que é digitado. No Java, o menu do terminal; no front-end, o quadro, o formulário, a barra de status em massa e o modal de alarmes.
+- **Controller:** recebe o pedido da View e aciona o Model. `TarefaController` e `AlarmeController` existem nas duas partes, e `CategoriaController` só no back-end.
+
+`ConfigTarefas` passou a se chamar `RepositorioTarefas`; as seções acima usam o nome da época. A categoria, que era um texto, virou a classe `Categoria`, cadastrada automaticamente ao criar ou editar uma tarefa.
+
+As principais correções e o ganho de cada uma estão em `docs/feature/refatoracaoMvc/entrega.md`. O back-end passou de 106 para 135 testes, e o front-end, de 60 para 103.
+
 **Comentários sobre a solução:**
 
 Utilizei todos os atributos privados para maior prática dos métodos getters e setters, por estar utilizando tipos genéricos me aprovetei para usar o for-each e deixando a estrutura de repetição muito mais limpa.

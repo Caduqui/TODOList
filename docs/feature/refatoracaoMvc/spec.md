@@ -1,6 +1,6 @@
 # Spec: refatoração do TODOList em MVC
 
-Branch: `feature/refatoracaoMvc` · Escopo: back-end Java (CLI), front-end e seus testes · Situação: **aprovada, em implementação**
+Branch: `feature/refatoracaoMvc` · Escopo: back-end Java (CLI), front-end e seus testes · Situação: **implementada**
 
 ## 1. Contexto e objetivo
 
@@ -42,7 +42,7 @@ O objetivo é dividir as duas partes em Model, View e Controller, preparando a f
 - **CA-01:** a mesma sequência de entradas no CLI, com as dez opções e os erros de entrada, produz a mesma saída na `main` e nesta branch.
 - **CA-02:** nenhum arquivo do pacote `model` importa `view` ou `controller`, e nenhum do pacote `controller` importa `view`.
 - **CA-03:** os três controllers do back-end e os casos de borda das categorias têm teste automatizado.
-- **CA-04:** no front-end, `document` só aparece em `view/` e no `main.js`.
+- **CA-04:** no front-end, `document` só aparece em `view/`.
 - **CA-05:** o model novo e os controllers do front-end têm teste automatizado, com views falsas nos controllers.
 - **CA-06:** no navegador, funcionam: criar, editar e remover tarefa, validação, status em massa, adicionar e excluir alarme, disparo de alarme e recarga da página.
 - **CA-07:** `./gradlew build` e os testes do Node passam, sem dependência nova.

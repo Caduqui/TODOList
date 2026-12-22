@@ -89,4 +89,4 @@ Os testes seguem as mesmas pastas em `src/test/`.
 - **O que:** repassar os critérios de aceite, executar o programa e os testes, atualizar a documentação e escrever o texto da entrega, com as principais correções e o que melhorou em termos de MVC.
 - **Arquivos:** `AGENTS.md`, `src/README.md`, `spec.md`, `plano.md` e `docs/feature/refatoracaoMvc/entrega.md`.
 - **Validação:** CA-01 a CA-07.
-- **Situação:** pendente.
+- **Situação:** concluída.
