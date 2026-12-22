@@ -45,4 +45,4 @@ Implementa `docs/feature/designPatterns/spec.md`. Os códigos `RN-xx` e `CA-xx` 
 - **O que:** comparar a saída do CLI com a da `main` (RN-01), atualizar a documentação e escrever o texto da entrega, com os padrões aplicados e o motivo de cada um.
 - **Arquivos:** `AGENTS.md`, `src/README.md`, `spec.md`, `plano.md` e `docs/feature/designPatterns/entrega.md`.
 - **Validação:** todos os testes passam e todos os critérios de aceite são repassados (CA-01, CA-06).
-- **Situação:** pendente.
+- **Situação:** concluída.

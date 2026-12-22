@@ -1,6 +1,6 @@
 # Spec: Design Patterns no back-end
 
-Branch: `feature/designPatterns` · Escopo: back-end Java (CLI) e seus testes · Situação: **aprovada, em implementação**
+Branch: `feature/designPatterns` · Escopo: back-end Java (CLI) e seus testes · Situação: **implementada**
 
 ## 1. Contexto e objetivo
 
