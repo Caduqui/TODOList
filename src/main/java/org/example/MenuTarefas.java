@@ -102,15 +102,15 @@ public class MenuTarefas {
     }
 
     private void filtrarPorCategoria() {
-        imprimirTarefas(configTarefas.filtrarPorCategoria(entrada.lerTexto("Digite a categoria: ")));
+        imprimirTarefas(configTarefas.filtrar(FiltroTarefa.porCategoria(entrada.lerTexto("Digite a categoria: "))));
     }
 
     private void filtrarPorPrioridade() {
-        imprimirTarefas(configTarefas.filtrarPorPrioridade(entrada.lerPrioridade("Digite a prioridade de 1 a 5: ")));
+        imprimirTarefas(configTarefas.filtrar(FiltroTarefa.porPrioridade(entrada.lerPrioridade("Digite a prioridade de 1 a 5: "))));
     }
 
     private void filtrarPorStatus() {
-        imprimirTarefas(configTarefas.filtrarPorStatus(entrada.lerStatus("Digite o status")));
+        imprimirTarefas(configTarefas.filtrar(FiltroTarefa.porStatus(entrada.lerStatus("Digite o status"))));
     }
 
     private void atualizarStatus() {

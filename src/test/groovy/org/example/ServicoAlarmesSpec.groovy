@@ -89,30 +89,52 @@ class ServicoAlarmesSpec extends Specification {
         Tarefa.TarefaStatus.DONE    | 0
     }
 
-    def "disparar pendentes avisa uma única vez"() {
+    def "tarefa que sai do BACKLOG às #agora.toLocalTime() com alarme das 16h e vencimento às 18h: avisos = #avisos"() {
+        given: "uma tarefa que acabou de ir para TODO, com alarme de 2 horas de antecedência"
+        def servico = servicoEm(agora)
+        def tarefa = tarefaEm(Tarefa.TarefaStatus.TODO)
+        def alarme = new Alarme(1)
+        tarefa.adicionarAlarme(alarme)
+
+        when: "o serviço é avisado de que ela estava em BACKLOG"
+        servico.statusAlterado(tarefa, Tarefa.TarefaStatus.BACKLOG)
+
+        then: "só dispara entre o horário do alarme, inclusive, e o vencimento, exclusive"
+        avisos * notificador.notificar(tarefa, alarme)
+        alarme.disparado == (avisos == 1)
+
+        where:
+        agora                        | avisos
+        VENCIMENTO.minusMinutes(121) | 0
+        VENCIMENTO.minusHours(2)     | 1
+        VENCIMENTO.minusMinutes(1)   | 1
+        VENCIMENTO                   | 0
+    }
+
+    def "sair do BACKLOG de novo não repete o aviso"() {
         given: "uma tarefa em TODO com um alarme na janela de disparo"
         def servico = servicoEm(VENCIMENTO.minusHours(1))
         def tarefa = tarefaEm(Tarefa.TarefaStatus.TODO)
         def alarme = new Alarme(1)
         tarefa.adicionarAlarme(alarme)
 
-        when: "dispara os pendentes duas vezes"
-        servico.dispararPendentes(tarefa)
-        servico.dispararPendentes(tarefa)
+        when: "o serviço é avisado duas vezes da saída do BACKLOG"
+        servico.statusAlterado(tarefa, Tarefa.TarefaStatus.BACKLOG)
+        servico.statusAlterado(tarefa, Tarefa.TarefaStatus.BACKLOG)
 
-        then: "o segundo pedido não avisa de novo"
+        then: "o alarme avisa uma única vez"
         1 * notificador.notificar(tarefa, alarme)
     }
 
-    def "disparar pendentes ignora alarme fora da janela"() {
-        given: "uma tarefa em TODO com um alarme que ainda não chegou na hora"
-        def servico = servicoEm(VENCIMENTO.minusMinutes(121))
-        def tarefa = tarefaEm(Tarefa.TarefaStatus.TODO)
+    def "mudança de status que não parte do BACKLOG não dispara os pendentes"() {
+        given: "uma tarefa em DOING com um alarme na janela de disparo"
+        def servico = servicoEm(VENCIMENTO.minusHours(1))
+        def tarefa = tarefaEm(Tarefa.TarefaStatus.DOING)
         def alarme = new Alarme(1)
         tarefa.adicionarAlarme(alarme)
 
-        when: "dispara os pendentes"
-        servico.dispararPendentes(tarefa)
+        when: "o serviço é avisado de que ela estava em DONE"
+        servico.statusAlterado(tarefa, Tarefa.TarefaStatus.DONE)
 
         then: "não avisa e o alarme continua pendente"
         0 * notificador._

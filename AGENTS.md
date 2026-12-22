@@ -39,7 +39,7 @@ TODOList é um gerenciador de tarefas com duas partes **independentes** (não h�
 
   Essa tabela está duplicada em `Alarme.java` (`getHorasAntecedencia`), `RegraAlarme.js` (`HORAS_ANTECEDENCIA_POR_PRIORIDADE`) e nas `<option>` de `#alarme_prioridade` em `index.html`. Qualquer mudança precisa ser feita nos três lugares.
 - Um alarme dispara uma única vez, só antes do vencimento, e nunca para tarefas em `BACKLOG` ou `DONE`. Um alarme em silêncio não é marcado como disparado.
-- Quando a tarefa sai de `BACKLOG`, os alarmes pendentes voltam a valer: o CLI reconfere na hora (`ConfigTarefas.atualizarStatus` chama `ServicoAlarmes.dispararPendentes`); o front-end, na verificação periódica de `verificarAlarmes` (a cada 60 s), que usa `RegraAlarme.alarmesParaDisparar`.
+- Quando a tarefa sai de `BACKLOG`, os alarmes pendentes voltam a valer: o CLI reconfere na hora (`ConfigTarefas.atualizarStatus` avisa os `ObservadorTarefas` inscritos, e o `ServicoAlarmes`, inscrito no `Main`, dispara os pendentes); o front-end, na verificação periódica de `verificarAlarmes` (a cada 60 s), que usa `RegraAlarme.alarmesParaDisparar`.
 - A janela de disparo é `horário do alarme ≤ agora < vencimento`: no CLI em `ServicoAlarmes.estaNaJanelaDeDisparo`, no front-end em `RegraAlarme.estaNaJanelaDeDisparo`.
 - Os valores de status estão repetidos em vários lugares e precisam mudar juntos: enum `TarefaStatus` em `Tarefa.java`, em que cada status declara se permite alarme (a `EntradaConsole` monta a lista de status exibida a partir do enum); `id` das colunas e `<option>` de `#input_status` e `#acao_massa_status` em `index.html`; `STATUS_INICIAL` em `main.js`; e `STATUS_SEM_ALARME` em `RegraAlarme.js`.
 
@@ -83,7 +83,8 @@ TODOList/
 │   └── feature/                      # uma pasta por feature, com spec.md e plano.md
 │       ├── persistenciaLocalStorage/ # coluna BACKLOG (Parte A) e local storage + status em massa (Parte B)
 │       ├── validacaoRegex/           # validação do formulário de tarefa com Regex
-│       └── refatoracaoSolid/         # refatoração do back-end com base em SOLID
+│       ├── refatoracaoSolid/         # refatoração do back-end com base em SOLID
+│       └── designPatterns/           # Observer e Strategy no back-end, com o texto da entrega
 └── src/
     ├── README.md                     # README do projeto (fica em src/, não na raiz)
     ├── main/
@@ -92,7 +93,9 @@ TODOList/
     │   │   ├── MenuTarefas.java      # opções do menu e mensagens ao usuário
     │   │   ├── OpcaoMenu.java        # record: número, rótulo e ação de uma opção
     │   │   ├── EntradaConsole.java   # leitura e conversão do que é digitado
-    │   │   ├── ConfigTarefas.java    # lista de tarefas, filtros e ordenação
+    │   │   ├── ConfigTarefas.java    # lista de tarefas, filtro e ordenação
+    │   │   ├── ObservadorTarefas.java    # interface: reagir à mudança de status de uma tarefa
+    │   │   ├── FiltroTarefa.java     # interface: critério de filtro, com as fábricas dos existentes
     │   │   ├── ServicoAlarmes.java   # quando agendar e disparar alarmes (relógio injetável)
     │   │   ├── Agendador.java        # interface: executar uma ação depois de uma espera
     │   │   ├── AgendadorExecutor.java    # Agendador com ScheduledExecutorService
@@ -116,6 +119,7 @@ TODOList/
         │   ├── TarefaSpec.groovy
         │   ├── AlarmeSpec.groovy
         │   ├── ConfigTarefasSpec.groovy
+        │   ├── FiltroTarefaSpec.groovy
         │   ├── ServicoAlarmesSpec.groovy
         │   ├── AgendadorExecutorSpec.groovy
         │   ├── NotificadorConsoleSpec.groovy
@@ -149,7 +153,7 @@ node --test "src/test/javascript/**/*.test.js"
 
 - O `java` usado para executar precisa ser da mesma versão (ou mais nova) que o JDK que compilou. Neste ambiente o `java` do `PATH` é o 1.8 e falha com `UnsupportedClassVersionError`; `$JAVA_HOME/bin/java -cp build/classes/java/main org.example.Main` funciona (verificado).
 - Pelo IntelliJ: abrir `Main.java` e executar o método `main` (Shift+F10).
-- **Testes do back-end:** `./gradlew test` roda as specs Spock de `src/test/groovy/org/example/` (96 testes, contando cada linha de `where:`; verificado com sucesso). Os relatórios ficam em `build/reports/tests/test/index.html`. O `Main`, que só monta os objetos, não tem teste automatizado; o menu é coberto por `MenuTarefasSpec`.
+- **Testes do back-end:** `./gradlew test` roda as specs Spock de `src/test/groovy/org/example/` (106 testes, contando cada linha de `where:`; verificado com sucesso). Os relatórios ficam em `build/reports/tests/test/index.html`. O `Main`, que só monta os objetos, não tem teste automatizado; o menu é coberto por `MenuTarefasSpec`.
 - **Testes de front-end:** testes unitários cobrem as cinco classes (`ArmazenamentoTarefas`, `SelecaoTarefas`, `MudancaStatusEmMassa`, `ValidacaoTarefa`, `RegraAlarme`), 60 testes ao todo (verificado). O padrão precisa ir entre aspas; passar só a pasta (`node --test src/test/javascript/`) não funciona no Node 24. O `main.js`, que liga as classes à tela, não tem teste automatizado: a verificação dele é manual no navegador.
 - **Front-end:** precisa ser servido por HTTP, porque `main.js` usa `fetch("tarefas.json")` e isso falha ao abrir o `index.html` direto do disco (`file://`). Use o servidor embutido do IntelliJ (botão de abrir no navegador sobre o `index.html`) ou qualquer servidor estático apontando para `src/main/javascript/front_end/`.
 - **Dados no navegador:** para conferir o que está gravado, abra DevTools → Application → Local Storage. Para voltar ao seed, apague a chave `todolist.tarefas` e recarregue; alterar o `tarefas.json` não reflete em um navegador que já tem a chave.
@@ -185,7 +189,8 @@ Esses pontos são registro de contexto, não tarefas. Não os corrija fora do es
 - Validação no construtor com `IllegalArgumentException` e mensagem em português. Faixas de valores em constantes (`PRIORIDADE_MINIMA`, `PRIORIDADE_MAXIMA`), não em números soltos.
 - Busca que pode não encontrar devolve `Optional`, não `null` (`buscarTarefaPorId`).
 - O que depende da hora recebe um `java.time.Clock` (`ServicoAlarmes`); o `Main` passa o relógio do sistema. Nada de `LocalDateTime.now()` sem relógio.
-- Filtros com `stream().filter(...).collect(Collectors.toList())`.
+- Filtro novo: uma fábrica estática em `FiltroTarefa` (`porCategoria`, `porStatus`), usada com `ConfigTarefas.filtrar`; não crie outro método de filtro em `ConfigTarefas`.
+- Reação nova à mudança de status: uma classe que implementa `ObservadorTarefas`, inscrita no `Main` com `adicionarObservador`; o `ConfigTarefas` não conhece quem observa.
 - Separação de responsabilidades: `Main` só monta os objetos; `MenuTarefas` cuida das opções e mensagens (um método `private` por opção; os erros de entrada são tratados em `executarOpcaoEscolhida`); `EntradaConsole` lê e converte; `ConfigTarefas` guarda as tarefas; `ServicoAlarmes` tem as regras de alarme; `Tarefa` e `Alarme` são modelos.
 - Dependências entram pelo construtor. O que toca o mundo externo (tempo de espera, aviso) fica atrás de uma interface pequena; não crie interface para classe com uma só implementação que já é testável.
 - Opção nova do menu: um `OpcaoMenu` na lista de `MenuTarefas` e o método da ação.
@@ -212,7 +217,7 @@ Esses pontos são registro de contexto, não tarefas. Não os corrija fora do es
 - Uma spec Spock `NomeDaClasseSpec.groovy` por classe, em `src/test/groovy/org/example/`, estendendo `spock.lang.Specification`, com o mesmo bloco Javadoc `@author` das classes Java.
 - Nome de cada feature method em português, entre aspas, descrevendo o comportamento (`def "editar a prioridade reordena a lista"()`).
 - Corpo dividido pelos blocos `given:`, `when:` e `then:`, cada um com uma descrição em português; casos parametrizados com `where:` e `#variavel` no nome.
-- `Mock()` e `Stub()` só de interfaces (`Agendador`, `NotificadorAlarme`): simular classes exigiria uma dependência nova.
+- `Mock()` e `Stub()` só de interfaces (`Agendador`, `NotificadorAlarme`, `ObservadorTarefas`): simular classes exigiria uma dependência nova.
 - Teste antes do código, como no front-end.
 
 ### Testes de front-end

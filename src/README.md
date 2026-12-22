@@ -150,6 +150,16 @@ O que não foi aplicado, e por quê:
 
 Efeito nos testes: o aviso e o disparo agendado, que não eram verificados, agora são testados sem esperar o relógio, e o menu ganhou testes. O back-end passou de 59 para 96 testes.
 
+**Refatoração (Design Patterns)**
+
+O back-end recebeu padrões de projeto em dois pontos que dificultavam a evolução do programa. O que o usuário vê no terminal não mudou: a mesma sequência de entradas foi executada antes e depois, com saídas idênticas.
+
+- **Observer:** o `ConfigTarefas` avisa quem estiver inscrito quando o status de uma tarefa muda, pela interface `ObservadorTarefas`, e não conhece mais os alarmes. O `ServicoAlarmes` é um dos inscritos.
+- **Strategy:** os três métodos de filtro viraram um só, `filtrar`, que recebe o critério como um `FiltroTarefa`.
+- **Static Factory Method:** os critérios são criados por `FiltroTarefa.porCategoria`, `porPrioridade` e `porStatus`.
+
+O motivo de cada padrão, e os que foram avaliados e não aplicados, estão em `docs/feature/designPatterns/entrega.md`. O back-end passou de 96 para 106 testes.
+
 **Comentários sobre a solução:**
 
 Utilizei todos os atributos privados para maior prática dos métodos getters e setters, por estar utilizando tipos genéricos me aprovetei para usar o for-each e deixando a estrutura de repetição muito mais limpa.

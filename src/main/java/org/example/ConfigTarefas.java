@@ -13,11 +13,15 @@ import java.util.stream.Collectors;
 
 public class ConfigTarefas {
     private final List<Tarefa> tarefas;
-    private final ServicoAlarmes servicoAlarmes;
+    private final List<ObservadorTarefas> observadores;
 
-    public ConfigTarefas(ServicoAlarmes servicoAlarmes) {
+    public ConfigTarefas() {
         this.tarefas = new ArrayList<>();
-        this.servicoAlarmes = servicoAlarmes;
+        this.observadores = new ArrayList<>();
+    }
+
+    public void adicionarObservador(ObservadorTarefas observador) {
+        observadores.add(observador);
     }
 
     public void adicionarTarefa(Tarefa tarefa) {
@@ -36,12 +40,11 @@ public class ConfigTarefas {
         }
 
         Tarefa tarefa = tarefaEncontrada.get();
-        boolean saiuDoBacklog = tarefa.getStatus() == Tarefa.TarefaStatus.BACKLOG
-                && novoStatus != Tarefa.TarefaStatus.BACKLOG;
+        Tarefa.TarefaStatus statusAnterior = tarefa.getStatus();
         tarefa.setStatus(novoStatus);
 
-        if (saiuDoBacklog) {
-            servicoAlarmes.dispararPendentes(tarefa);
+        if (statusAnterior != novoStatus) {
+            observadores.forEach(observador -> observador.statusAlterado(tarefa, statusAnterior));
         }
         return true;
     }
@@ -66,16 +69,8 @@ public class ConfigTarefas {
         return new ArrayList<>(tarefas);
     }
 
-    public List<Tarefa> filtrarPorCategoria(String category) {
-        return tarefas.stream().filter(tarefa -> tarefa.getCategory().equalsIgnoreCase(category)).collect(Collectors.toList());
-    }
-
-    public List<Tarefa> filtrarPorPrioridade(int priority) {
-        return tarefas.stream().filter(tarefa -> tarefa.getPriority() == priority).collect(Collectors.toList());
-    }
-
-    public List<Tarefa> filtrarPorStatus(Tarefa.TarefaStatus status) {
-        return tarefas.stream().filter(tarefa -> tarefa.getStatus() == status).collect(Collectors.toList());
+    public List<Tarefa> filtrar(FiltroTarefa filtro) {
+        return tarefas.stream().filter(filtro::aceita).collect(Collectors.toList());
     }
 
     public Optional<Tarefa> buscarTarefaPorId(int id) {

@@ -2,9 +2,7 @@ package org.example
 
 import spock.lang.Specification
 
-import java.time.Clock
 import java.time.LocalDateTime
-import java.time.ZoneOffset
 
 /**
  * @author Guilherme Lima Conte
@@ -14,12 +12,7 @@ class ConfigTarefasSpec extends Specification {
 
     static final LocalDateTime VENCIMENTO = LocalDateTime.of(2030, 1, 10, 18, 0)
 
-    ConfigTarefas configTarefas = configTarefasEm(VENCIMENTO.minusDays(5))
-
-    private ConfigTarefas configTarefasEm(LocalDateTime agora) {
-        def relogio = Clock.fixed(agora.toInstant(ZoneOffset.UTC), ZoneOffset.UTC)
-        new ConfigTarefas(new ServicoAlarmes(Stub(Agendador), Stub(NotificadorAlarme), relogio))
-    }
+    ConfigTarefas configTarefas = new ConfigTarefas()
 
     private static Tarefa novaTarefa(String name, int priority, String category) {
         new Tarefa(name, "Descrição de " + name, VENCIMENTO, priority as byte, category)
@@ -95,43 +88,30 @@ class ConfigTarefasSpec extends Specification {
         encontrada.isEmpty()
     }
 
-    def "filtrar por categoria ignorando maiúsculas e minúsculas"() {
-        given: "tarefas de categorias diferentes"
+    def "filtrar devolve só as tarefas aceitas pelo filtro, na ordem da lista"() {
+        given: "três tarefas e um filtro que recusa a de nome Média"
+        configTarefas.adicionarTarefa(novaTarefa("Baixa", 1, "Casa"))
+        configTarefas.adicionarTarefa(novaTarefa("Média", 3, "Casa"))
+        configTarefas.adicionarTarefa(novaTarefa("Alta", 5, "Casa"))
+        FiltroTarefa filtro = { Tarefa tarefa -> tarefa.name != "Média" }
+
+        when: "filtra"
+        def filtradas = configTarefas.filtrar(filtro)
+
+        then: "devolve as outras duas, por prioridade decrescente"
+        filtradas*.name == ["Alta", "Baixa"]
+    }
+
+    def "filtrar sem nenhuma tarefa aceita"() {
+        given: "uma tarefa cadastrada e um filtro que recusa todas"
         configTarefas.adicionarTarefa(novaTarefa("Estudar", 3, "Estudos"))
-        configTarefas.adicionarTarefa(novaTarefa("Lavar louça", 2, "Casa"))
-        configTarefas.adicionarTarefa(novaTarefa("Revisar", 1, "Estudos"))
+        FiltroTarefa filtro = { Tarefa tarefa -> false }
 
-        when: "filtra por ESTUDOS"
-        def filtradas = configTarefas.filtrarPorCategoria("ESTUDOS")
+        when: "filtra"
+        def filtradas = configTarefas.filtrar(filtro)
 
-        then: "devolve só as da categoria Estudos"
-        filtradas*.name == ["Estudar", "Revisar"]
-    }
-
-    def "filtrar por prioridade"() {
-        given: "tarefas de prioridades 5 e 1"
-        configTarefas.adicionarTarefa(novaTarefa("Urgente", 5, "Trabalho"))
-        configTarefas.adicionarTarefa(novaTarefa("Tranquila", 1, "Trabalho"))
-
-        when: "filtra pela prioridade 5"
-        def filtradas = configTarefas.filtrarPorPrioridade(5)
-
-        then: "devolve só as de prioridade 5"
-        filtradas*.name == ["Urgente"]
-    }
-
-    def "filtrar por status"() {
-        given: "uma tarefa em DOING e outra em BACKLOG"
-        def fazendo = novaTarefa("Fazendo", 3, "Trabalho")
-        configTarefas.adicionarTarefa(fazendo)
-        configTarefas.adicionarTarefa(novaTarefa("Parada", 3, "Trabalho"))
-        configTarefas.atualizarStatus(fazendo.id, Tarefa.TarefaStatus.DOING)
-
-        when: "filtra por DOING"
-        def filtradas = configTarefas.filtrarPorStatus(Tarefa.TarefaStatus.DOING)
-
-        then: "devolve só a que está em DOING"
-        filtradas == [fazendo]
+        then: "devolve uma lista vazia"
+        filtradas.isEmpty()
     }
 
     def "atualizar o status de uma tarefa"() {
@@ -158,26 +138,50 @@ class ConfigTarefasSpec extends Specification {
         !atualizou
     }
 
-    def "tarefa que sai do BACKLOG às #agora.toLocalTime() com alarme das 16h e vencimento às 18h: disparado = #disparado"() {
-        given: "um relógio fixo e uma tarefa em BACKLOG com alarme de 2 horas de antecedência"
-        def configTarefas = configTarefasEm(agora)
-        def tarefa = novaTarefa("Pagar conta", 3, "Casa")
+    def "mudar o status avisa todos os observadores"() {
+        given: "uma tarefa em BACKLOG e dois observadores inscritos"
+        def tarefa = novaTarefa("Estudar", 3, "Estudos")
         configTarefas.adicionarTarefa(tarefa)
-        def alarme = new Alarme(1)
-        tarefa.adicionarAlarme(alarme)
+        def primeiro = Mock(ObservadorTarefas)
+        def segundo = Mock(ObservadorTarefas)
+        configTarefas.adicionarObservador(primeiro)
+        configTarefas.adicionarObservador(segundo)
 
-        when: "a tarefa sai do BACKLOG"
+        when: "atualiza o status para TODO"
         configTarefas.atualizarStatus(tarefa.id, Tarefa.TarefaStatus.TODO)
 
-        then: "só dispara entre o horário do alarme, inclusive, e o vencimento, exclusive"
-        alarme.disparado == disparado
+        then: "o primeiro recebe a tarefa já em TODO e o status anterior"
+        1 * primeiro.statusAlterado({ it.is(tarefa) && it.status == Tarefa.TarefaStatus.TODO }, Tarefa.TarefaStatus.BACKLOG)
 
-        where:
-        agora                         | disparado
-        VENCIMENTO.minusMinutes(121)  | false
-        VENCIMENTO.minusHours(2)      | true
-        VENCIMENTO.minusMinutes(1)    | true
-        VENCIMENTO                    | false
+        then: "o segundo é avisado depois dele"
+        1 * segundo.statusAlterado(tarefa, Tarefa.TarefaStatus.BACKLOG)
+    }
+
+    def "atualizar para o mesmo status não avisa os observadores"() {
+        given: "uma tarefa em BACKLOG e um observador inscrito"
+        def tarefa = novaTarefa("Estudar", 3, "Estudos")
+        configTarefas.adicionarTarefa(tarefa)
+        def observador = Mock(ObservadorTarefas)
+        configTarefas.adicionarObservador(observador)
+
+        when: "atualiza o status para BACKLOG"
+        def atualizou = configTarefas.atualizarStatus(tarefa.id, Tarefa.TarefaStatus.BACKLOG)
+
+        then: "devolve true, sem avisar"
+        atualizou
+        0 * observador._
+    }
+
+    def "atualizar o status de um id que não existe não avisa os observadores"() {
+        given: "um observador inscrito"
+        def observador = Mock(ObservadorTarefas)
+        configTarefas.adicionarObservador(observador)
+
+        when: "atualiza o status de um id que não existe"
+        configTarefas.atualizarStatus(-1, Tarefa.TarefaStatus.DONE)
+
+        then: "não avisa"
+        0 * observador._
     }
 
     def "editar todos os campos de uma tarefa"() {

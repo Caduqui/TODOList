@@ -8,7 +8,7 @@ import java.time.LocalDateTime;
  * @author Guilherme Lima Conte
  */
 
-public class ServicoAlarmes {
+public class ServicoAlarmes implements ObservadorTarefas {
     private final Agendador agendador;
     private final NotificadorAlarme notificador;
     private final Clock relogio;
@@ -32,7 +32,14 @@ public class ServicoAlarmes {
         }
     }
 
-    public void dispararPendentes(Tarefa tarefa) {
+    @Override
+    public void statusAlterado(Tarefa tarefa, Tarefa.TarefaStatus statusAnterior) {
+        if (statusAnterior == Tarefa.TarefaStatus.BACKLOG) {
+            dispararPendentes(tarefa);
+        }
+    }
+
+    private void dispararPendentes(Tarefa tarefa) {
         LocalDateTime agora = LocalDateTime.now(relogio);
 
         for (Alarme alarme : tarefa.getAlarmes()) {
