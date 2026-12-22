@@ -1,6 +1,7 @@
 package org.example.view
 
 import org.example.model.Alarme
+import org.example.model.Categoria
 import org.example.model.Tarefa
 
 import spock.lang.Specification
@@ -18,7 +19,7 @@ class NotificadorConsoleSpec extends Specification {
         def saida = new ByteArrayOutputStream()
         def notificador = new NotificadorConsole(new PrintStream(saida, true, "UTF-8"))
         def tarefa = new Tarefa("Pagar conta", "Conta de luz",
-                LocalDateTime.of(2030, 1, 10, 18, 0), 3 as byte, "Casa")
+                LocalDateTime.of(2030, 1, 10, 18, 0), 3 as byte, new Categoria("Casa"))
 
         when: "notifica"
         notificador.notificar(tarefa, new Alarme(1))

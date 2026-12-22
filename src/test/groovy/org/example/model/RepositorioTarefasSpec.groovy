@@ -15,7 +15,7 @@ class RepositorioTarefasSpec extends Specification {
     RepositorioTarefas repositorioTarefas = new RepositorioTarefas()
 
     private static Tarefa novaTarefa(String name, int priority, String category) {
-        new Tarefa(name, "Descrição de " + name, VENCIMENTO, priority as byte, category)
+        new Tarefa(name, "Descrição de " + name, VENCIMENTO, priority as byte, new Categoria(category))
     }
 
     def "adicionar tarefa numa lista vazia"() {
@@ -192,7 +192,7 @@ class RepositorioTarefasSpec extends Specification {
 
         when: "edita todos os campos"
         def editou = repositorioTarefas.editarTarefa(tarefa.id, "Trabalhar", "Fechar a sprint",
-                novoVencimento, 4 as byte, "Trabalho")
+                novoVencimento, 4 as byte, new Categoria("Trabalho"))
 
         then: "devolve true e a tarefa fica com os valores novos"
         editou
@@ -200,7 +200,7 @@ class RepositorioTarefasSpec extends Specification {
         tarefa.description == "Fechar a sprint"
         tarefa.date == novoVencimento
         tarefa.priority == 4
-        tarefa.category == "Trabalho"
+        tarefa.category == new Categoria("Trabalho")
     }
 
     def "editar uma tarefa mantém o id, o status e os alarmes"() {
@@ -214,7 +214,7 @@ class RepositorioTarefasSpec extends Specification {
 
         when: "edita a tarefa"
         repositorioTarefas.editarTarefa(id, "Estudar mais", "Outra descrição",
-                VENCIMENTO.plusDays(1), 2 as byte, "Estudos")
+                VENCIMENTO.plusDays(1), 2 as byte, new Categoria("Estudos"))
 
         then: "o id, o status e os alarmes continuam os mesmos"
         tarefa.id == id
@@ -231,7 +231,7 @@ class RepositorioTarefasSpec extends Specification {
 
         when: "a de prioridade 1 passa a 5"
         repositorioTarefas.editarTarefa(baixa.id, "Baixa", baixa.description,
-                baixa.date, 5 as byte, "Casa")
+                baixa.date, 5 as byte, new Categoria("Casa"))
 
         then: "ela vai para o início da lista"
         repositorioTarefas.todasTarefas*.name == ["Baixa", "Alta"]
@@ -243,7 +243,7 @@ class RepositorioTarefasSpec extends Specification {
         repositorioTarefas.adicionarTarefa(tarefa)
 
         when: "edita um id que não existe"
-        def editou = repositorioTarefas.editarTarefa(-1, "Outro", "Outra", VENCIMENTO, 1 as byte, "Outra")
+        def editou = repositorioTarefas.editarTarefa(-1, "Outro", "Outra", VENCIMENTO, 1 as byte, new Categoria("Outra"))
 
         then: "devolve false e nenhuma tarefa muda"
         !editou
@@ -257,7 +257,7 @@ class RepositorioTarefasSpec extends Specification {
 
         when: "edita com prioridade 6"
         repositorioTarefas.editarTarefa(tarefa.id, "Trabalhar", "Fechar a sprint",
-                VENCIMENTO.plusDays(1), 6 as byte, "Trabalho")
+                VENCIMENTO.plusDays(1), 6 as byte, new Categoria("Trabalho"))
 
         then: "lança IllegalArgumentException e nenhum campo muda"
         thrown(IllegalArgumentException)
@@ -265,7 +265,7 @@ class RepositorioTarefasSpec extends Specification {
         tarefa.description == "Descrição de Estudar"
         tarefa.date == VENCIMENTO
         tarefa.priority == 3
-        tarefa.category == "Estudos"
+        tarefa.category == new Categoria("Estudos")
     }
 
     def "editar o vencimento não rearma alarme já disparado"() {
@@ -278,7 +278,7 @@ class RepositorioTarefasSpec extends Specification {
 
         when: "edita o vencimento"
         repositorioTarefas.editarTarefa(tarefa.id, "Estudar", tarefa.description,
-                VENCIMENTO.plusDays(7), 3 as byte, "Estudos")
+                VENCIMENTO.plusDays(7), 3 as byte, new Categoria("Estudos"))
 
         then: "o alarme continua disparado"
         alarme.disparado

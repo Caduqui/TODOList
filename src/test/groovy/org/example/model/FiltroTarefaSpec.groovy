@@ -12,7 +12,7 @@ class FiltroTarefaSpec extends Specification {
 
     static final LocalDateTime VENCIMENTO = LocalDateTime.of(2030, 1, 10, 18, 0)
 
-    Tarefa tarefa = new Tarefa("Estudar", "Ler sobre Strategy", VENCIMENTO, 3 as byte, "Estudos")
+    Tarefa tarefa = new Tarefa("Estudar", "Ler sobre Strategy", VENCIMENTO, 3 as byte, new Categoria("Estudos"))
 
     def "por categoria #categoria numa tarefa de Estudos: aceita = #aceita"() {
         given: "o filtro da categoria"

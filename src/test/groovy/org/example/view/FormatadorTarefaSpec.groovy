@@ -1,5 +1,6 @@
 package org.example.view
 
+import org.example.model.Categoria
 import org.example.model.Tarefa
 import spock.lang.Specification
 
@@ -14,7 +15,7 @@ class FormatadorTarefaSpec extends Specification {
     def "formatar mostra um campo por linha"() {
         given: "uma tarefa"
         def tarefa = new Tarefa("Pagar conta", "Conta de luz",
-                LocalDateTime.of(2030, 1, 10, 18, 0), 3 as byte, "Casa")
+                LocalDateTime.of(2030, 1, 10, 18, 0), 3 as byte, new Categoria("Casa"))
 
         when: "formata"
         def texto = new FormatadorTarefa().formatar(tarefa)

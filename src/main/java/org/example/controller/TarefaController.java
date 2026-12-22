@@ -1,5 +1,6 @@
 package org.example.controller;
 
+import org.example.model.Categoria;
 import org.example.model.FiltroTarefa;
 import org.example.model.RepositorioTarefas;
 import org.example.model.Tarefa;
@@ -19,7 +20,7 @@ public class TarefaController {
         this.repositorioTarefas = repositorioTarefas;
     }
 
-    public void adicionar(String name, String description, LocalDateTime date, byte priority, String category) {
+    public void adicionar(String name, String description, LocalDateTime date, byte priority, Categoria category) {
         repositorioTarefas.adicionarTarefa(new Tarefa(name, description, date, priority, category));
     }
 
@@ -43,7 +44,7 @@ public class TarefaController {
         return repositorioTarefas.buscarTarefaPorId(id);
     }
 
-    public boolean editar(int id, String name, String description, LocalDateTime date, byte priority, String category) {
+    public boolean editar(int id, String name, String description, LocalDateTime date, byte priority, Categoria category) {
         return repositorioTarefas.editarTarefa(id, name, description, date, priority, category);
     }
 

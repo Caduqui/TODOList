@@ -1,7 +1,9 @@
 package org.example.view;
 
 import org.example.controller.AlarmeController;
+import org.example.controller.CategoriaController;
 import org.example.controller.TarefaController;
+import org.example.model.Categoria;
 import org.example.model.Tarefa;
 
 import java.io.PrintStream;
@@ -22,15 +24,18 @@ public class MenuTarefas {
 
     private final TarefaController tarefaController;
     private final AlarmeController alarmeController;
+    private final CategoriaController categoriaController;
     private final EntradaConsole entrada;
     private final PrintStream saida;
     private final FormatadorTarefa formatador = new FormatadorTarefa();
     private final List<OpcaoMenu> opcoes;
     private boolean executando;
 
-    public MenuTarefas(TarefaController tarefaController, AlarmeController alarmeController, EntradaConsole entrada, PrintStream saida) {
+    public MenuTarefas(TarefaController tarefaController, AlarmeController alarmeController,
+                       CategoriaController categoriaController, EntradaConsole entrada, PrintStream saida) {
         this.tarefaController = tarefaController;
         this.alarmeController = alarmeController;
+        this.categoriaController = categoriaController;
         this.entrada = entrada;
         this.saida = saida;
         this.opcoes = List.of(
@@ -91,7 +96,7 @@ public class MenuTarefas {
         String description = entrada.lerTexto("Descrição: ");
         LocalDateTime date = entrada.lerData(ROTULO_DATA + ": ");
         byte priority = entrada.lerPrioridade(ROTULO_PRIORIDADE + ": ");
-        String category = entrada.lerTexto("Categoria: ");
+        Categoria category = categoriaController.cadastrar(entrada.lerTexto("Categoria: "));
 
         tarefaController.adicionar(name, description, date, priority, category);
         saida.println("Tarefa adicionada!");
@@ -140,7 +145,9 @@ public class MenuTarefas {
         String description = entrada.lerTextoOuManter("Descrição", tarefa.getDescription());
         LocalDateTime date = entrada.lerDataOuManter(ROTULO_DATA, tarefa.getDate());
         byte priority = entrada.lerPrioridadeOuManter(ROTULO_PRIORIDADE, tarefa.getPriority());
-        String category = entrada.lerTextoOuManter("Categoria", tarefa.getCategory());
+        Categoria category = categoriaController.cadastrar(
+                entrada.lerTextoOuManter("Categoria", tarefa.getCategory().nome())
+        );
 
         boolean editou = tarefaController.editar(tarefa.getId(), name, description, date, priority, category);
         informarResultado(editou, "Tarefa editada!");

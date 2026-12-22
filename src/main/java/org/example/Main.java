@@ -1,8 +1,10 @@
 package org.example;
 
 import org.example.controller.AlarmeController;
+import org.example.controller.CategoriaController;
 import org.example.controller.TarefaController;
 import org.example.model.AgendadorExecutor;
+import org.example.model.RepositorioCategorias;
 import org.example.model.RepositorioTarefas;
 import org.example.model.ServicoAlarmes;
 import org.example.view.EntradaConsole;
@@ -28,8 +30,9 @@ public class Main {
 
         TarefaController tarefaController = new TarefaController(repositorioTarefas);
         AlarmeController alarmeController = new AlarmeController(repositorioTarefas, servicoAlarmes);
+        CategoriaController categoriaController = new CategoriaController(new RepositorioCategorias());
 
-        new MenuTarefas(tarefaController, alarmeController, entrada, System.out).executar();
+        new MenuTarefas(tarefaController, alarmeController, categoriaController, entrada, System.out).executar();
         agendador.encerrar();
     }
 }

@@ -1,5 +1,6 @@
 package org.example.controller
 
+import org.example.model.Categoria
 import org.example.model.RepositorioTarefas
 import org.example.model.Tarefa
 import spock.lang.Specification
@@ -19,7 +20,7 @@ class TarefaControllerSpec extends Specification {
     TarefaController controller = new TarefaController(repositorioTarefas)
 
     private Tarefa tarefaCadastrada(String name = "Estudar", int priority = 3, String category = "Estudos") {
-        def tarefa = new Tarefa(name, "Descrição", VENCIMENTO, priority as byte, category)
+        def tarefa = new Tarefa(name, "Descrição", VENCIMENTO, priority as byte, new Categoria(category))
         repositorioTarefas.adicionarTarefa(tarefa)
         tarefa
     }
@@ -28,7 +29,7 @@ class TarefaControllerSpec extends Specification {
         given: "nenhuma tarefa cadastrada"
 
         when: "adiciona uma tarefa"
-        controller.adicionar("Estudar", "Ler MVC", VENCIMENTO, 5 as byte, "Estudos")
+        controller.adicionar("Estudar", "Ler MVC", VENCIMENTO, 5 as byte, new Categoria("Estudos"))
 
         then: "ela fica guardada com esses dados"
         repositorioTarefas.todasTarefas.size() == 1
@@ -37,7 +38,7 @@ class TarefaControllerSpec extends Specification {
             description == "Ler MVC"
             date == VENCIMENTO
             priority == 5
-            category == "Estudos"
+            category == new Categoria("Estudos")
         }
     }
 
@@ -45,7 +46,7 @@ class TarefaControllerSpec extends Specification {
         given: "nenhuma tarefa cadastrada"
 
         when: "adiciona com prioridade 6"
-        controller.adicionar("Estudar", "Ler MVC", VENCIMENTO, 6 as byte, "Estudos")
+        controller.adicionar("Estudar", "Ler MVC", VENCIMENTO, 6 as byte, new Categoria("Estudos"))
 
         then: "o erro do model chega a quem chamou e nada é guardado"
         thrown(IllegalArgumentException)
@@ -101,7 +102,7 @@ class TarefaControllerSpec extends Specification {
         def tarefa = tarefaCadastrada()
 
         when: "edita todos os campos"
-        def editou = controller.editar(tarefa.id, "Correr", "No parque", VENCIMENTO.plusDays(1), 4 as byte, "Saúde")
+        def editou = controller.editar(tarefa.id, "Correr", "No parque", VENCIMENTO.plusDays(1), 4 as byte, new Categoria("Saúde"))
 
         then: "a tarefa fica com os valores novos"
         editou
@@ -109,7 +110,7 @@ class TarefaControllerSpec extends Specification {
         tarefa.description == "No parque"
         tarefa.date == VENCIMENTO.plusDays(1)
         tarefa.priority == 4
-        tarefa.category == "Saúde"
+        tarefa.category == new Categoria("Saúde")
     }
 
     def "atualizar status"() {
@@ -141,7 +142,7 @@ class TarefaControllerSpec extends Specification {
 
         when: "edita, atualiza o status e remove um id desconhecido"
         def resultados = [
-                controller.editar(ID_INEXISTENTE, "Correr", "No parque", VENCIMENTO, 4 as byte, "Saúde"),
+                controller.editar(ID_INEXISTENTE, "Correr", "No parque", VENCIMENTO, 4 as byte, new Categoria("Saúde")),
                 controller.atualizarStatus(ID_INEXISTENTE, Tarefa.TarefaStatus.DONE),
                 controller.remover(ID_INEXISTENTE)
         ]

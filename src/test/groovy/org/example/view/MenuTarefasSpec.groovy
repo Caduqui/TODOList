@@ -1,9 +1,12 @@
 package org.example.view
 
 import org.example.controller.AlarmeController
+import org.example.controller.CategoriaController
 import org.example.controller.TarefaController
 import org.example.model.Agendador
+import org.example.model.Categoria
 import org.example.model.NotificadorAlarme
+import org.example.model.RepositorioCategorias
 import org.example.model.RepositorioTarefas
 import org.example.model.ServicoAlarmes
 import org.example.model.Tarefa
@@ -26,6 +29,7 @@ class MenuTarefasSpec extends Specification {
     Agendador agendador = Mock()
     ServicoAlarmes servicoAlarmes = new ServicoAlarmes(agendador, Mock(NotificadorAlarme), RELOGIO)
     RepositorioTarefas repositorioTarefas = new RepositorioTarefas()
+    RepositorioCategorias repositorioCategorias = new RepositorioCategorias()
     def saida = new ByteArrayOutputStream()
 
     private String executarCom(Object... linhas) {
@@ -34,6 +38,7 @@ class MenuTarefasSpec extends Specification {
         new MenuTarefas(
                 new TarefaController(repositorioTarefas),
                 new AlarmeController(repositorioTarefas, servicoAlarmes),
+                new CategoriaController(repositorioCategorias),
                 entrada,
                 saidaDoMenu
         ).executar()
@@ -41,7 +46,7 @@ class MenuTarefasSpec extends Specification {
     }
 
     private Tarefa tarefaCadastrada(String name = "Estudar", int priority = 3, String category = "Estudos") {
-        def tarefa = new Tarefa(name, "Descrição de " + name, VENCIMENTO, priority as byte, category)
+        def tarefa = new Tarefa(name, "Descrição de " + name, VENCIMENTO, priority as byte, new Categoria(category))
         repositorioTarefas.adicionarTarefa(tarefa)
         tarefa
     }
@@ -91,8 +96,57 @@ class MenuTarefasSpec extends Specification {
             description == "Ler SOLID"
             date == VENCIMENTO
             priority == 5
-            category == "Estudos"
+            category == new Categoria("Estudos")
         }
+    }
+
+    def "adicionar tarefas cadastra cada categoria uma vez e mantém o texto digitado"() {
+        given: "duas tarefas com a mesma categoria, escrita de formas diferentes"
+
+        when: "escolhe a opção 1 duas vezes e lista"
+        def texto = executarCom(
+                1, "Estudar", "Ler MVC", "10/01/2030 18:00", 5, "Estudos",
+                1, "Revisar", "Reler MVC", "10/01/2030 18:00", 4, "estudos",
+                2, 10
+        )
+
+        then: "há um só cadastro, e cada tarefa exibe o que foi digitado"
+        repositorioCategorias.todasCategorias*.nome() == ["Estudos"]
+        texto.contains(" categoria: Estudos")
+        texto.contains(" categoria: estudos")
+    }
+
+    def "erro ao adicionar uma tarefa não cadastra a categoria"() {
+        given: "uma tarefa com prioridade inválida"
+
+        when: "escolhe a opção 1"
+        executarCom(1, "Estudar", "Ler MVC", "10/01/2030 18:00", 9, "Estudos", 10)
+
+        then: "nem a tarefa nem a categoria são cadastradas"
+        repositorioTarefas.todasTarefas.isEmpty()
+        repositorioCategorias.todasCategorias.isEmpty()
+    }
+
+    def "editar a categoria cadastra a nova, e remover a tarefa mantém o cadastro"() {
+        given: "uma tarefa cadastrada"
+        def tarefa = tarefaCadastrada()
+
+        when: "troca a categoria e depois remove a tarefa"
+        executarCom(9, tarefa.id, "", "", "", "", "Lazer", 3, tarefa.id, 10)
+
+        then: "a categoria continua cadastrada"
+        repositorioTarefas.todasTarefas.isEmpty()
+        repositorioCategorias.todasCategorias*.nome() == ["Lazer"]
+    }
+
+    def "categoria vazia continua aceita"() {
+        given: "os dados de uma tarefa sem categoria"
+
+        when: "escolhe a opção 1"
+        executarCom(1, "Estudar", "Ler MVC", "10/01/2030 18:00", 5, "", 10)
+
+        then: "a tarefa é cadastrada"
+        repositorioTarefas.todasTarefas*.category == [new Categoria("")]
     }
 
     def "a opção #opcao com #filtro lista só a tarefa que atende"() {
@@ -174,7 +228,7 @@ class MenuTarefasSpec extends Specification {
         tarefa.description == "Descrição de Estudar"
         tarefa.date == VENCIMENTO
         tarefa.priority == 3
-        tarefa.category == "Estudos"
+        tarefa.category == new Categoria("Estudos")
     }
 
     def "a opção #opcao com id que não existe avisa"() {

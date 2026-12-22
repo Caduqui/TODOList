@@ -13,7 +13,7 @@ class TarefaSpec extends Specification {
     static final LocalDateTime VENCIMENTO = LocalDateTime.of(2030, 1, 10, 18, 0)
 
     private static Tarefa novaTarefa() {
-        new Tarefa("Estudar", "Estudar Spock", VENCIMENTO, 3 as byte, "Estudos")
+        new Tarefa("Estudar", "Estudar Spock", VENCIMENTO, 3 as byte, new Categoria("Estudos"))
     }
 
     def "criar tarefa com dados válidos"() {
@@ -21,7 +21,7 @@ class TarefaSpec extends Specification {
         def name = "Estudar"
         def description = "Estudar Spock"
         byte priority = 3
-        def category = "Estudos"
+        def category = new Categoria("Estudos")
 
         when: "cria a tarefa"
         def tarefa = new Tarefa(name, description, VENCIMENTO, priority, category)
@@ -31,7 +31,7 @@ class TarefaSpec extends Specification {
         tarefa.description == "Estudar Spock"
         tarefa.date == VENCIMENTO
         tarefa.priority == 3
-        tarefa.category == "Estudos"
+        tarefa.category == new Categoria("Estudos")
         tarefa.status == Tarefa.TarefaStatus.BACKLOG
         tarefa.alarmes.isEmpty()
     }
@@ -51,7 +51,7 @@ class TarefaSpec extends Specification {
         given: "uma prioridade fora de 1 a 5, vinda da tabela do where"
 
         when: "cria a tarefa"
-        new Tarefa("Estudar", "Estudar Spock", VENCIMENTO, priority as byte, "Estudos")
+        new Tarefa("Estudar", "Estudar Spock", VENCIMENTO, priority as byte, new Categoria("Estudos"))
 
         then: "lança IllegalArgumentException com a mensagem da regra"
         def erro = thrown(IllegalArgumentException)
@@ -104,7 +104,7 @@ class TarefaSpec extends Specification {
         "name"        | "Estudar Groovy"
         "description" | "Ler a documentação do Spock"
         "date"        | LocalDateTime.of(2031, 2, 1, 9, 30)
-        "category"    | "Trabalho"
+        "category"    | new Categoria("Trabalho")
     }
 
     def "trocar a prioridade da tarefa"() {

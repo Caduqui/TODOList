@@ -1,6 +1,7 @@
 package org.example.controller
 
 import org.example.model.Agendador
+import org.example.model.Categoria
 import org.example.model.NotificadorAlarme
 import org.example.model.RepositorioTarefas
 import org.example.model.ServicoAlarmes
@@ -28,7 +29,7 @@ class AlarmeControllerSpec extends Specification {
     )
 
     private Tarefa tarefaCadastrada() {
-        def tarefa = new Tarefa("Estudar", "Ler MVC", VENCIMENTO, 3 as byte, "Estudos")
+        def tarefa = new Tarefa("Estudar", "Ler MVC", VENCIMENTO, 3 as byte, new Categoria("Estudos"))
         repositorioTarefas.adicionarTarefa(tarefa)
         tarefa
     }

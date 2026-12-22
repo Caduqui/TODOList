@@ -23,7 +23,7 @@ class ServicoAlarmesSpec extends Specification {
     }
 
     private static Tarefa tarefaEm(Tarefa.TarefaStatus status) {
-        def tarefa = new Tarefa("Pagar conta", "Conta de luz", VENCIMENTO, 3 as byte, "Casa")
+        def tarefa = new Tarefa("Pagar conta", "Conta de luz", VENCIMENTO, 3 as byte, new Categoria("Casa"))
         tarefa.status = status
         tarefa
     }

@@ -9,7 +9,7 @@ public interface FiltroTarefa {
     boolean aceita(Tarefa tarefa);
 
     static FiltroTarefa porCategoria(String category) {
-        return tarefa -> tarefa.getCategory().equalsIgnoreCase(category);
+        return tarefa -> tarefa.getCategory().temNome(category);
     }
 
     static FiltroTarefa porPrioridade(int priority) {

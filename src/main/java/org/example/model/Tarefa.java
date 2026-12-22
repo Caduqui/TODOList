@@ -32,11 +32,11 @@ public class Tarefa {
     private String description;
     private LocalDateTime date;
     private byte priority;
-    private String category;
+    private Categoria category;
     private TarefaStatus status;
     private final List<Alarme> alarmes;
 
-    public Tarefa(String name, String description, LocalDateTime date, byte priority, String category) {
+    public Tarefa(String name, String description, LocalDateTime date, byte priority, Categoria category) {
         validarPrioridade(priority);
         this.id = proximoId++;
         this.name = name;
@@ -93,11 +93,11 @@ public class Tarefa {
         }
     }
 
-    public String getCategory() {
+    public Categoria getCategory() {
         return category;
     }
 
-    public void setCategory(String category) {
+    public void setCategory(Categoria category) {
         this.category = category;
     }
 

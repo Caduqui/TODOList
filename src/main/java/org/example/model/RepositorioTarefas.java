@@ -49,7 +49,7 @@ public class RepositorioTarefas {
         return true;
     }
 
-    public boolean editarTarefa(int id, String name, String description, LocalDateTime date, byte priority, String category) {
+    public boolean editarTarefa(int id, String name, String description, LocalDateTime date, byte priority, Categoria category) {
         Optional<Tarefa> tarefaEncontrada = buscarTarefaPorId(id);
         if (tarefaEncontrada.isEmpty()) {
             return false;

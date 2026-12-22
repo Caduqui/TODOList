@@ -60,7 +60,7 @@ Os testes seguem as mesmas pastas em `src/test/`.
 - **Arquivos:** criar as três classes e suas specs; alterar `Tarefa`, `FiltroTarefa`, `RepositorioTarefas`, `TarefaController`, `MenuTarefas`, `FormatadorTarefa`, `Main` e as specs afetadas.
 - **Testes:** os casos de borda da spec.
 - **Validação:** `./gradlew build` e comparação da saída do CLI com a da `main` (CA-01, CA-03).
-- **Situação:** pendente.
+- **Situação:** concluída.
 
 ### 5. Front-end: pasta `model` e `ListaTarefas`
 
