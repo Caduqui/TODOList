@@ -74,7 +74,7 @@ Os testes seguem as mesmas pastas em `src/test/`.
 - **O que:** levar o acesso ao DOM do `main.js` para as quatro views, que recebem as funções de evento (RN-08).
 - **Arquivos:** as quatro views, `index.html` e `main.js`.
 - **Validação:** conferência no navegador; as views não têm teste automatizado, porque o projeto não tem DOM nos testes (CA-04).
-- **Situação:** pendente.
+- **Situação:** concluída.
 
 ### 7. Front-end: controllers
 
