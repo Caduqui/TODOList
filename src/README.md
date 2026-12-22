@@ -47,7 +47,7 @@ O front-end precisa ser servido por HTTP, porque lê o `tarefas.json` com `fetch
 
 Cada alarme possui uma prioridade própria que condiz com seu tempo de antecedência para realizar os alertas.
 
-No back-end foi criado a classe alarme que é responsável por armazenar a prioridade do alarme, identificar se ele já foi disparado e calcular sua antecedência. O gerenciamento do disparado utiliza ScheduledExecutorService, permitindo o "efeito" do alarme enquanto o programa roda normalmente.
+No back-end foi criado a classe alarme que é responsável por armazenar a prioridade do alarme, identificar se ele já foi disparado e calcular sua antecedência. As regras de disparo ficam na classe ServicoAlarmes, e o agendamento utiliza ScheduledExecutorService, permitindo o "efeito" do alarme enquanto o programa roda normalmente.
 
 Tarefas com status BACKLOG ou DONE não disparam alarme. Quando a tarefa sai do BACKLOG, os alarmes que ficaram pendentes voltam a valer.
 
@@ -120,6 +120,35 @@ Testagem:
 
 Regra do escoteiro:
 - Código morto removido, `==` trocado por `===`, ponto e vírgula padronizado, indentação corrigida, idioma da página ajustado para `pt-BR`, CSS duplicado removido, erros de digitação corrigidos ("próxima") e este README atualizado com o caminho e os comandos corretos.
+
+**Refatoração (SOLID)**
+
+O back-end foi revisado com base nos cinco princípios SOLID. O que o usuário vê no terminal não mudou: a mesma sequência de entradas foi executada antes e depois, com saídas idênticas.
+
+S, responsabilidade única:
+- `ConfigTarefas` guardava as tarefas, agendava alarmes, decidia se disparavam e imprimia o aviso. Agora cuida só das tarefas, e as regras de alarme ficam em `ServicoAlarmes`.
+- `Main` juntava menu, leitura do teclado e ações. Agora só monta os objetos: `EntradaConsole` lê e converte o que é digitado, e `MenuTarefas` cuida das opções.
+
+O, aberto/fechado:
+- Uma opção nova no menu exigia mudar o texto e o `switch`. Agora é um item na lista de `OpcaoMenu`, com número, rótulo e ação, mais o método da ação.
+- Cada `TarefaStatus` declara se permite alarme. Um status novo não exige mexer na regra de disparo.
+
+L, substituição de Liskov:
+- Não há herança entre classes, então não havia o que corrigir. As novas interfaces respeitam o princípio: `ServicoAlarmes` funciona igual com as implementações reais e com as simuladas nos testes.
+
+I, segregação de interface:
+- `Agendador` e `NotificadorAlarme` têm um método cada. O `encerrar` ficou só em `AgendadorExecutor`, porque o serviço de alarmes não precisa dele.
+- `Alarme.calcularHorarioDisparo` recebia a tarefa inteira para usar só a data. Agora recebe o vencimento, e `Alarme` não depende mais de `Tarefa`.
+
+D, inversão de dependência:
+- `ConfigTarefas` criava o `ScheduledExecutorService` e escrevia direto no `System.out`. Agora `ServicoAlarmes` recebe as interfaces `Agendador` e `NotificadorAlarme` pelo construtor, e só o `Main` escolhe as implementações.
+
+O que não foi aplicado, e por quê:
+- Não foi criada uma classe `Categoria`: a categoria é um texto sem regra própria, e não havia objeto acoplado.
+- Não foram criadas interfaces para classes com uma só implementação que já são testáveis.
+- O front-end não foi alterado: suas classes já recebem o relógio e o storage pelo construtor.
+
+Efeito nos testes: o aviso e o disparo agendado, que não eram verificados, agora são testados sem esperar o relógio, e o menu ganhou testes. O back-end passou de 59 para 96 testes.
 
 **Comentários sobre a solução:**
 

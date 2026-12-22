@@ -1,15 +1,10 @@
 package org.example;
 
-import java.time.Clock;
-import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 /**
@@ -18,16 +13,11 @@ import java.util.stream.Collectors;
 
 public class ConfigTarefas {
     private final List<Tarefa> tarefas;
-    private final ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(1);
-    private final Clock relogio;
+    private final ServicoAlarmes servicoAlarmes;
 
-    public ConfigTarefas() {
-        this(Clock.systemDefaultZone());
-    }
-
-    public ConfigTarefas(Clock relogio) {
+    public ConfigTarefas(ServicoAlarmes servicoAlarmes) {
         this.tarefas = new ArrayList<>();
-        this.relogio = relogio;
+        this.servicoAlarmes = servicoAlarmes;
     }
 
     public void adicionarTarefa(Tarefa tarefa) {
@@ -51,7 +41,7 @@ public class ConfigTarefas {
         tarefa.setStatus(novoStatus);
 
         if (saiuDoBacklog) {
-            dispararAlarmesPendentes(tarefa);
+            servicoAlarmes.dispararPendentes(tarefa);
         }
         return true;
     }
@@ -92,64 +82,7 @@ public class ConfigTarefas {
         return tarefas.stream().filter(tarefa -> tarefa.getId() == id).findFirst();
     }
 
-    public void adicionarAlarme(Tarefa tarefa, Alarme alarme) {
-        tarefa.adicionarAlarme(alarme);
-        agendarAlarme(tarefa, alarme);
-    }
-
-    public void dispararAlarme(Tarefa tarefa, Alarme alarme) {
-        if (!podeDisparar(tarefa, alarme)) {
-            return;
-        }
-
-        exibirAviso(tarefa, alarme);
-        alarme.setDisparado(true);
-    }
-
-    public void encerrar() {
-        scheduler.shutdownNow();
-    }
-
     private void ordenarPorPrioridade() {
         tarefas.sort(Comparator.comparing(Tarefa::getPriority).reversed());
-    }
-
-    private void agendarAlarme(Tarefa tarefa, Alarme alarme) {
-        LocalDateTime agora = LocalDateTime.now(relogio);
-        long esperaEmMilissegundos = Duration.between(agora, alarme.calcularHorarioDisparo(tarefa)).toMillis();
-
-        if (esperaEmMilissegundos > 0) {
-            scheduler.schedule(() -> dispararAlarme(tarefa, alarme), esperaEmMilissegundos, TimeUnit.MILLISECONDS);
-        } else if (estaNaJanelaDeDisparo(tarefa, alarme, agora)) {
-            dispararAlarme(tarefa, alarme);
-        }
-    }
-
-    private void dispararAlarmesPendentes(Tarefa tarefa) {
-        LocalDateTime agora = LocalDateTime.now(relogio);
-
-        for (Alarme alarme : tarefa.getAlarmes()) {
-            if (estaNaJanelaDeDisparo(tarefa, alarme, agora)) {
-                dispararAlarme(tarefa, alarme);
-            }
-        }
-    }
-
-    private boolean estaNaJanelaDeDisparo(Tarefa tarefa, Alarme alarme, LocalDateTime agora) {
-        return !agora.isBefore(alarme.calcularHorarioDisparo(tarefa)) && agora.isBefore(tarefa.getDate());
-    }
-
-    private boolean podeDisparar(Tarefa tarefa, Alarme alarme) {
-        boolean statusPermiteAlarme = tarefa.getStatus() != Tarefa.TarefaStatus.BACKLOG
-                && tarefa.getStatus() != Tarefa.TarefaStatus.DONE;
-        return statusPermiteAlarme && !alarme.isDisparado();
-    }
-
-    private void exibirAviso(Tarefa tarefa, Alarme alarme) {
-        System.out.println("ALARME!!!");
-        System.out.println("Tarefa: " + tarefa.getName());
-        System.out.println("Prioridade do alarme: " + alarme.getPrioridade());
-        System.out.println("Vencimento: " + tarefa.getDate());
-        System.out.println("Antecedência: " + alarme.getHorasAntecedencia() + "hr");
     }
 }

@@ -49,7 +49,7 @@ public class Alarme {
         };
     }
 
-    public LocalDateTime calcularHorarioDisparo(Tarefa tarefa) {
-        return tarefa.getDate().minusHours(getHorasAntecedencia());
+    public LocalDateTime calcularHorarioDisparo(LocalDateTime vencimento) {
+        return vencimento.minusHours(getHorasAntecedencia());
     }
 }

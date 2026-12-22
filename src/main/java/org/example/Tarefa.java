@@ -10,7 +10,17 @@ import java.util.List;
 
 public class Tarefa {
     public enum TarefaStatus {
-        BACKLOG, TODO, DOING, DONE
+        BACKLOG(false), TODO(true), DOING(true), DONE(false);
+
+        private final boolean permiteAlarme;
+
+        TarefaStatus(boolean permiteAlarme) {
+            this.permiteAlarme = permiteAlarme;
+        }
+
+        public boolean permiteAlarme() {
+            return permiteAlarme;
+        }
     }
 
     public static final int PRIORIDADE_MINIMA = 1;

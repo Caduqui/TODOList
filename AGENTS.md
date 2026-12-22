@@ -39,9 +39,9 @@ TODOList é um gerenciador de tarefas com duas partes **independentes** (não h�
 
   Essa tabela está duplicada em `Alarme.java` (`getHorasAntecedencia`), `RegraAlarme.js` (`HORAS_ANTECEDENCIA_POR_PRIORIDADE`) e nas `<option>` de `#alarme_prioridade` em `index.html`. Qualquer mudança precisa ser feita nos três lugares.
 - Um alarme dispara uma única vez, só antes do vencimento, e nunca para tarefas em `BACKLOG` ou `DONE`. Um alarme em silêncio não é marcado como disparado.
-- Quando a tarefa sai de `BACKLOG`, os alarmes pendentes voltam a valer: o CLI reconfere na hora (`ConfigTarefas.atualizarStatus`); o front-end, na verificação periódica de `verificarAlarmes` (a cada 60 s), que usa `RegraAlarme.alarmesParaDisparar`.
-- A janela de disparo é `horário do alarme ≤ agora < vencimento`: no CLI em `ConfigTarefas.estaNaJanelaDeDisparo`, no front-end em `RegraAlarme.estaNaJanelaDeDisparo`.
-- Os valores de status estão repetidos em vários lugares e precisam mudar juntos: enum `TarefaStatus` em `Tarefa.java` (o `Main` monta a lista de status exibida a partir do enum); `id` das colunas e `<option>` de `#input_status` e `#acao_massa_status` em `index.html`; `STATUS_INICIAL` em `main.js`; e `STATUS_SEM_ALARME` em `RegraAlarme.js`.
+- Quando a tarefa sai de `BACKLOG`, os alarmes pendentes voltam a valer: o CLI reconfere na hora (`ConfigTarefas.atualizarStatus` chama `ServicoAlarmes.dispararPendentes`); o front-end, na verificação periódica de `verificarAlarmes` (a cada 60 s), que usa `RegraAlarme.alarmesParaDisparar`.
+- A janela de disparo é `horário do alarme ≤ agora < vencimento`: no CLI em `ServicoAlarmes.estaNaJanelaDeDisparo`, no front-end em `RegraAlarme.estaNaJanelaDeDisparo`.
+- Os valores de status estão repetidos em vários lugares e precisam mudar juntos: enum `TarefaStatus` em `Tarefa.java`, em que cada status declara se permite alarme (a `EntradaConsole` monta a lista de status exibida a partir do enum); `id` das colunas e `<option>` de `#input_status` e `#acao_massa_status` em `index.html`; `STATUS_INICIAL` em `main.js`; e `STATUS_SEM_ALARME` em `RegraAlarme.js`.
 
 ### Regras do front-end: persistência e status em massa
 
@@ -82,13 +82,22 @@ TODOList/
 ├── docs/
 │   └── feature/                      # uma pasta por feature, com spec.md e plano.md
 │       ├── persistenciaLocalStorage/ # coluna BACKLOG (Parte A) e local storage + status em massa (Parte B)
-│       └── validacaoRegex/           # validação do formulário de tarefa com Regex
+│       ├── validacaoRegex/           # validação do formulário de tarefa com Regex
+│       └── refatoracaoSolid/         # refatoração do back-end com base em SOLID
 └── src/
     ├── README.md                     # README do projeto (fica em src/, não na raiz)
     ├── main/
     │   ├── java/org/example/
-    │   │   ├── Main.java             # menu do CLI e leitura de entrada (Scanner)
-    │   │   ├── ConfigTarefas.java    # lista de tarefas, filtros, ordenação e agendamento de alarmes (relógio injetável)
+    │   │   ├── Main.java             # monta os objetos e inicia o menu
+    │   │   ├── MenuTarefas.java      # opções do menu e mensagens ao usuário
+    │   │   ├── OpcaoMenu.java        # record: número, rótulo e ação de uma opção
+    │   │   ├── EntradaConsole.java   # leitura e conversão do que é digitado
+    │   │   ├── ConfigTarefas.java    # lista de tarefas, filtros e ordenação
+    │   │   ├── ServicoAlarmes.java   # quando agendar e disparar alarmes (relógio injetável)
+    │   │   ├── Agendador.java        # interface: executar uma ação depois de uma espera
+    │   │   ├── AgendadorExecutor.java    # Agendador com ScheduledExecutorService
+    │   │   ├── NotificadorAlarme.java    # interface: avisar que um alarme tocou
+    │   │   ├── NotificadorConsole.java   # NotificadorAlarme que escreve no terminal
     │   │   ├── Tarefa.java           # modelo + enum TarefaStatus
     │   │   └── Alarme.java           # modelo do alarme e cálculo de antecedência
     │   └── javascript/front_end/
@@ -106,7 +115,12 @@ TODOList/
         ├── groovy/org/example/           # specs Spock do back-end
         │   ├── TarefaSpec.groovy
         │   ├── AlarmeSpec.groovy
-        │   └── ConfigTarefasSpec.groovy
+        │   ├── ConfigTarefasSpec.groovy
+        │   ├── ServicoAlarmesSpec.groovy
+        │   ├── AgendadorExecutorSpec.groovy
+        │   ├── NotificadorConsoleSpec.groovy
+        │   ├── EntradaConsoleSpec.groovy
+        │   └── MenuTarefasSpec.groovy
         └── javascript/front_end/         # testes unitários das classes do front-end
             ├── ArmazenamentoTarefas.test.js
             ├── SelecaoTarefas.test.js
@@ -135,7 +149,7 @@ node --test "src/test/javascript/**/*.test.js"
 
 - O `java` usado para executar precisa ser da mesma versão (ou mais nova) que o JDK que compilou. Neste ambiente o `java` do `PATH` é o 1.8 e falha com `UnsupportedClassVersionError`; `$JAVA_HOME/bin/java -cp build/classes/java/main org.example.Main` funciona (verificado).
 - Pelo IntelliJ: abrir `Main.java` e executar o método `main` (Shift+F10).
-- **Testes do back-end:** `./gradlew test` roda as specs Spock de `src/test/groovy/org/example/` (59 testes em `TarefaSpec`, `AlarmeSpec` e `ConfigTarefasSpec`, contando cada linha de `where:`; verificado com sucesso). Os relatórios ficam em `build/reports/tests/test/index.html`. O `Main` (entrada e saída do menu) não tem teste automatizado.
+- **Testes do back-end:** `./gradlew test` roda as specs Spock de `src/test/groovy/org/example/` (96 testes, contando cada linha de `where:`; verificado com sucesso). Os relatórios ficam em `build/reports/tests/test/index.html`. O `Main`, que só monta os objetos, não tem teste automatizado; o menu é coberto por `MenuTarefasSpec`.
 - **Testes de front-end:** testes unitários cobrem as cinco classes (`ArmazenamentoTarefas`, `SelecaoTarefas`, `MudancaStatusEmMassa`, `ValidacaoTarefa`, `RegraAlarme`), 60 testes ao todo (verificado). O padrão precisa ir entre aspas; passar só a pasta (`node --test src/test/javascript/`) não funciona no Node 24. O `main.js`, que liga as classes à tela, não tem teste automatizado: a verificação dele é manual no navegador.
 - **Front-end:** precisa ser servido por HTTP, porque `main.js` usa `fetch("tarefas.json")` e isso falha ao abrir o `index.html` direto do disco (`file://`). Use o servidor embutido do IntelliJ (botão de abrir no navegador sobre o `index.html`) ou qualquer servidor estático apontando para `src/main/javascript/front_end/`.
 - **Dados no navegador:** para conferir o que está gravado, abra DevTools → Application → Local Storage. Para voltar ao seed, apague a chave `todolist.tarefas` e recarregue; alterar o `tarefas.json` não reflete em um navegador que já tem a chave.
@@ -146,6 +160,7 @@ node --test "src/test/javascript/**/*.test.js"
 - IDs: no Java vêm de um contador estático em `Tarefa`; no front, de `Date.now()`.
 - O texto das tarefas é inserido no HTML sem escape (`innerHTML`). Com a persistência, um conteúdo malformado digitado em uma tarefa volta a cada abertura da página.
 - Um alarme já disparado não é rearmado quando a data da tarefa é editada, nem no front-end nem no CLI (`ConfigTarefas.editarTarefa`).
+- No CLI, remover uma tarefa não cancela os alarmes já agendados dela, e editar o vencimento não os reagenda: eles ainda podem disparar no horário antigo.
 - Abas abertas ao mesmo tempo não se sincronizam: vale a última gravação no local storage.
 - A validação do formulário existe só no front-end: o CLI aceita vencimento no passado e texto só com espaços.
 
@@ -169,9 +184,11 @@ Esses pontos são registro de contexto, não tarefas. Não os corrija fora do es
 - Atributos sempre `private`, expostos por getters/setters. Listas são devolvidas como cópia (`new ArrayList<>(...)`).
 - Validação no construtor com `IllegalArgumentException` e mensagem em português. Faixas de valores em constantes (`PRIORIDADE_MINIMA`, `PRIORIDADE_MAXIMA`), não em números soltos.
 - Busca que pode não encontrar devolve `Optional`, não `null` (`buscarTarefaPorId`).
-- O que depende da hora recebe um `java.time.Clock` (`ConfigTarefas(Clock)`); o construtor sem argumentos usa o relógio do sistema. Nada de `LocalDateTime.now()` sem relógio.
+- O que depende da hora recebe um `java.time.Clock` (`ServicoAlarmes`); o `Main` passa o relógio do sistema. Nada de `LocalDateTime.now()` sem relógio.
 - Filtros com `stream().filter(...).collect(Collectors.toList())`.
-- Separação de responsabilidades: `Main` cuida só de entrada/saída (um método `private static` por opção do menu, chamado por `executarOpcao`; a leitura passa por `lerTexto`, `lerInteiro`, `lerData`, `lerPrioridade`, `lerStatus` e `lerOuManter`, e os erros de entrada são tratados em `executarOpcaoEscolhida`, com mensagens para o usuário); regras e estado ficam em `ConfigTarefas`; `Tarefa` e `Alarme` são modelos.
+- Separação de responsabilidades: `Main` só monta os objetos; `MenuTarefas` cuida das opções e mensagens (um método `private` por opção; os erros de entrada são tratados em `executarOpcaoEscolhida`); `EntradaConsole` lê e converte; `ConfigTarefas` guarda as tarefas; `ServicoAlarmes` tem as regras de alarme; `Tarefa` e `Alarme` são modelos.
+- Dependências entram pelo construtor. O que toca o mundo externo (tempo de espera, aviso) fica atrás de uma interface pequena; não crie interface para classe com uma só implementação que já é testável.
+- Opção nova do menu: um `OpcaoMenu` na lista de `MenuTarefas` e o método da ação.
 
 ### Front-end
 
@@ -195,6 +212,7 @@ Esses pontos são registro de contexto, não tarefas. Não os corrija fora do es
 - Uma spec Spock `NomeDaClasseSpec.groovy` por classe, em `src/test/groovy/org/example/`, estendendo `spock.lang.Specification`, com o mesmo bloco Javadoc `@author` das classes Java.
 - Nome de cada feature method em português, entre aspas, descrevendo o comportamento (`def "editar a prioridade reordena a lista"()`).
 - Corpo dividido pelos blocos `given:`, `when:` e `then:`, cada um com uma descrição em português; casos parametrizados com `where:` e `#variavel` no nome.
+- `Mock()` e `Stub()` só de interfaces (`Agendador`, `NotificadorAlarme`): simular classes exigiria uma dependência nova.
 - Teste antes do código, como no front-end.
 
 ### Testes de front-end
