@@ -82,7 +82,7 @@ Os testes seguem as mesmas pastas em `src/test/`.
 - **Arquivos:** os dois controllers e seus testes, `index.html` e `main.js`.
 - **Testes:** com views e storage falsos: formulário inválido não grava; criar, editar e remover gravam e redesenham; status em massa limpa a seleção; alarme disparado é gravado e avisado uma vez.
 - **Validação:** testes do Node e conferência no navegador (CA-05, CA-06).
-- **Situação:** pendente.
+- **Situação:** concluída.
 
 ### 8. Regressão, documentação e entrega
 

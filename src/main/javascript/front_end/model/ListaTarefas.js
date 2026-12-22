@@ -6,6 +6,10 @@ class ListaTarefas {
         this.tarefas = [];
     }
 
+    statusInicial() {
+        return ListaTarefas.STATUS_INICIAL;
+    }
+
     todas() {
         return [...this.tarefas];
     }
@@ -66,7 +70,7 @@ class ListaTarefas {
             date: tarefa.date,
             priority: tarefa.priority,
             category: tarefa.category,
-            status: tarefa.status || ListaTarefas.STATUS_INICIAL,
+            status: tarefa.status || this.statusInicial(),
             alarmes: tarefa.alarmes || []
         };
     }
