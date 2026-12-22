@@ -1,5 +1,16 @@
 package org.example;
 
+import org.example.controller.AlarmeController;
+import org.example.controller.CategoriaController;
+import org.example.controller.TarefaController;
+import org.example.model.AgendadorExecutor;
+import org.example.model.RepositorioCategorias;
+import org.example.model.RepositorioTarefas;
+import org.example.model.ServicoAlarmes;
+import org.example.view.EntradaConsole;
+import org.example.view.MenuTarefas;
+import org.example.view.NotificadorConsole;
+
 import java.time.Clock;
 import java.util.Scanner;
 
@@ -13,11 +24,15 @@ public class Main {
         ServicoAlarmes servicoAlarmes = new ServicoAlarmes(
                 agendador, new NotificadorConsole(System.out), Clock.systemDefaultZone()
         );
-        ConfigTarefas configTarefas = new ConfigTarefas();
-        configTarefas.adicionarObservador(servicoAlarmes);
+        RepositorioTarefas repositorioTarefas = new RepositorioTarefas();
+        repositorioTarefas.adicionarObservador(servicoAlarmes);
         EntradaConsole entrada = new EntradaConsole(new Scanner(System.in), System.out);
 
-        new MenuTarefas(configTarefas, servicoAlarmes, entrada, System.out).executar();
+        TarefaController tarefaController = new TarefaController(repositorioTarefas);
+        AlarmeController alarmeController = new AlarmeController(repositorioTarefas, servicoAlarmes);
+        CategoriaController categoriaController = new CategoriaController(new RepositorioCategorias());
+
+        new MenuTarefas(tarefaController, alarmeController, categoriaController, entrada, System.out).executar();
         agendador.encerrar();
     }
 }
