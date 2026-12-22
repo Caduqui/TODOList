@@ -1,6 +1,6 @@
 const { describe, it } = require("node:test");
 const assert = require("node:assert/strict");
-const { ArmazenamentoTarefas } = require("../../../main/javascript/front_end/ArmazenamentoTarefas.js");
+const { ArmazenamentoTarefas } = require("../../../../main/javascript/front_end/model/ArmazenamentoTarefas.js");
 
 const CHAVE = "todolist.tarefas";
 

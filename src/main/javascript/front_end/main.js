@@ -14,9 +14,9 @@ const botaoExecutarAcaoMassa = document.getElementById("executarAcaoMassa");
 const seletorStatusAcaoMassa = document.getElementById("acao_massa_status");
 const mensagemAcaoMassa = document.getElementById("mensagem_acao_massa");
 
-const STATUS_INICIAL = "BACKLOG";
 const INTERVALO_VERIFICACAO_ALARMES_MS = 60 * 1000;
 
+const listaTarefas = new ListaTarefas(() => new Date());
 const armazenamento = new ArmazenamentoTarefas(obterStorageSeDisponivel());
 const selecao = new SelecaoTarefas();
 const mudancaStatus = new MudancaStatusEmMassa();
@@ -31,7 +31,6 @@ const camposFormulario = {
     category: { input: "input_categoria", erro: "erro_categoria" }
 };
 
-let listaTarefas = [];
 let idTarefaEmEdicao = null;
 let tarefaDoModalAlarme = null;
 
@@ -51,7 +50,7 @@ function iniciar() {
         return;
     }
 
-    listaTarefas = tarefasSalvas;
+    listaTarefas.carregar(tarefasSalvas);
     renderizarTarefas();
     verificarAlarmes();
 }
@@ -60,32 +59,15 @@ function carregarTarefasIniciais() {
     fetch("tarefas.json")
         .then(resposta => resposta.json())
         .then(tarefas => {
-            listaTarefas = tarefas.map(normalizarTarefaInicial);
+            listaTarefas.carregarIniciais(tarefas);
             salvarEAtualizarQuadro();
             verificarAlarmes();
         })
         .catch(erro => console.error("Erro ao carregar json: ", erro));
 }
 
-function normalizarTarefaInicial(tarefa, indice) {
-    return {
-        id: tarefa.id || Date.now() + indice,
-        name: tarefa.name,
-        description: tarefa.description,
-        date: tarefa.date,
-        priority: tarefa.priority,
-        category: tarefa.category,
-        status: tarefa.status || STATUS_INICIAL,
-        alarmes: tarefa.alarmes || []
-    };
-}
-
-function buscarTarefa(id) {
-    return listaTarefas.find(tarefa => tarefa.id === id);
-}
-
 function salvarTarefas() {
-    const salvou = armazenamento.salvar(listaTarefas);
+    const salvou = armazenamento.salvar(listaTarefas.todas());
 
     avisoStorage.style.display = salvou ? "none" : "block";
 }
@@ -97,9 +79,8 @@ function salvarEAtualizarQuadro() {
 
 function renderizarTarefas() {
     document.querySelectorAll(".card_itens").forEach(card => card.remove());
-    ordenarPorPrioridade();
 
-    listaTarefas.forEach(tarefa => {
+    listaTarefas.todas().forEach(tarefa => {
         const coluna = document.getElementById(tarefa.status);
 
         if (coluna) {
@@ -108,10 +89,6 @@ function renderizarTarefas() {
     });
 
     atualizarBarraSelecao();
-}
-
-function ordenarPorPrioridade() {
-    listaTarefas.sort((tarefaA, tarefaB) => Number(tarefaB.priority) - Number(tarefaA.priority));
 }
 
 function criarCardTarefa(tarefa) {
@@ -149,7 +126,7 @@ function atualizarBarraSelecao() {
 }
 
 window.removerTarefa = function (id) {
-    listaTarefas = listaTarefas.filter(tarefa => tarefa.id !== id);
+    listaTarefas.remover(id);
     selecao.remover(id);
     salvarEAtualizarQuadro();
 };
@@ -166,7 +143,7 @@ function executarMudancaStatusEmMassa() {
     }
 
     const statusDestino = seletorStatusAcaoMassa.value;
-    const alteradas = mudancaStatus.aplicar(listaTarefas, selecao.ids(), statusDestino);
+    const alteradas = mudancaStatus.aplicar(listaTarefas.todas(), selecao.ids(), statusDestino);
 
     selecao.limpar();
     salvarEAtualizarQuadro();
@@ -189,7 +166,7 @@ function prepararFormularioNovaTarefa() {
     idTarefaEmEdicao = null;
     formularioTarefa.reset();
     limparErros();
-    campoStatus.value = STATUS_INICIAL;
+    campoStatus.value = ListaTarefas.STATUS_INICIAL;
 }
 
 function alternarFormularioNovaTarefa() {
@@ -203,7 +180,7 @@ function alternarFormularioNovaTarefa() {
 }
 
 window.prepararEdicao = function (id) {
-    const tarefa = buscarTarefa(id);
+    const tarefa = listaTarefas.buscar(id);
     if (!tarefa) {
         return;
     }
@@ -233,7 +210,7 @@ function lerFormulario() {
 }
 
 function dataGravadaDaTarefaEmEdicao() {
-    const tarefa = buscarTarefa(idTarefaEmEdicao);
+    const tarefa = listaTarefas.buscar(idTarefaEmEdicao);
     return tarefa ? tarefa.date : undefined;
 }
 
@@ -251,27 +228,15 @@ function enviarFormularioTarefa(evento) {
     }
 
     if (idTarefaEmEdicao !== null) {
-        editarTarefa(idTarefaEmEdicao, dadosTarefa);
+        listaTarefas.editar(idTarefaEmEdicao, dadosTarefa);
     } else {
-        criarTarefa(dadosTarefa);
+        listaTarefas.criar(dadosTarefa);
     }
 
     idTarefaEmEdicao = null;
     salvarEAtualizarQuadro();
     formularioTarefa.reset();
     fecharFormulario();
-}
-
-function criarTarefa(dadosTarefa) {
-    listaTarefas.push({
-        id: Date.now(),
-        ...dadosTarefa,
-        alarmes: []
-    });
-}
-
-function editarTarefa(id, dadosTarefa) {
-    listaTarefas = listaTarefas.map(tarefa => tarefa.id === id ? { ...tarefa, ...dadosTarefa } : tarefa);
 }
 
 function mostrarErros(erros) {
@@ -295,7 +260,7 @@ function focarPrimeiroCampoComErro(erros) {
 }
 
 window.prepararAlarme = function (id) {
-    const tarefa = buscarTarefa(id);
+    const tarefa = listaTarefas.buscar(id);
     if (!tarefa) {
         return;
     }
@@ -322,19 +287,10 @@ function enviarFormularioAlarme(evento) {
         return;
     }
 
-    adicionarAlarme(tarefaDoModalAlarme, Number(seletorPrioridadeAlarme.value));
+    listaTarefas.adicionarAlarme(tarefaDoModalAlarme.id, Number(seletorPrioridadeAlarme.value));
     salvarTarefas();
     renderizarAlarmes(tarefaDoModalAlarme);
     verificarAlarmes();
-}
-
-function adicionarAlarme(tarefa, prioridade) {
-    tarefa.alarmes = tarefa.alarmes || [];
-    tarefa.alarmes.push({
-        id: Date.now(),
-        prioridade: prioridade,
-        disparado: false
-    });
 }
 
 window.removerAlarme = function (idAlarme) {
@@ -342,7 +298,7 @@ window.removerAlarme = function (idAlarme) {
         return;
     }
 
-    tarefaDoModalAlarme.alarmes = tarefaDoModalAlarme.alarmes.filter(alarme => alarme.id !== idAlarme);
+    listaTarefas.removerAlarme(tarefaDoModalAlarme.id, idAlarme);
     salvarTarefas();
     renderizarAlarmes(tarefaDoModalAlarme);
 };
@@ -379,7 +335,7 @@ function criarItemAlarme(alarme) {
 }
 
 function verificarAlarmes() {
-    regraAlarme.alarmesParaDisparar(listaTarefas)
+    regraAlarme.alarmesParaDisparar(listaTarefas.todas())
         .forEach(({ tarefa, alarme }) => dispararAlarme(tarefa, alarme));
 }
 

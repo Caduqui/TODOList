@@ -1,6 +1,6 @@
 const { describe, it } = require("node:test");
 const assert = require("node:assert/strict");
-const { ValidacaoTarefa } = require("../../../main/javascript/front_end/ValidacaoTarefa.js");
+const { ValidacaoTarefa } = require("../../../../main/javascript/front_end/model/ValidacaoTarefa.js");
 
 const MENSAGEM_PRIORIDADE = "A prioridade deve ser um número inteiro de 1 a 5.";
 const MENSAGEM_NOME = "Informe o nome da tarefa.";

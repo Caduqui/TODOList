@@ -1,6 +1,6 @@
 const { describe, it } = require("node:test");
 const assert = require("node:assert/strict");
-const { MudancaStatusEmMassa } = require("../../../main/javascript/front_end/MudancaStatusEmMassa.js");
+const { MudancaStatusEmMassa } = require("../../../../main/javascript/front_end/model/MudancaStatusEmMassa.js");
 
 function criarTarefa(id, status) {
     return {

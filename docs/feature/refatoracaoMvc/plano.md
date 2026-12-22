@@ -67,7 +67,7 @@ Os testes seguem as mesmas pastas em `src/test/`.
 - **O que:** mover as cinco classes e seus testes; levar para `ListaTarefas` o que o `main.js` faz com a lista: criar, editar, remover, buscar, ordenar, normalizar o seed e adicionar ou excluir alarme (RN-07, RN-08, RN-09).
 - **Arquivos:** as cinco classes e seus testes, `ListaTarefas.js` e seu teste, `index.html` e `main.js`.
 - **Validação:** testes do Node e conferência no navegador.
-- **Situação:** pendente.
+- **Situação:** concluída.
 
 ### 6. Front-end: views
 

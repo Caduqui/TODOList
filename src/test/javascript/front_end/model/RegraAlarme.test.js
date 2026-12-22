@@ -1,6 +1,6 @@
 const { describe, it } = require("node:test");
 const assert = require("node:assert/strict");
-const { RegraAlarme } = require("../../../main/javascript/front_end/RegraAlarme.js");
+const { RegraAlarme } = require("../../../../main/javascript/front_end/model/RegraAlarme.js");
 
 const VENCIMENTO = "2030-01-10T18:00";
 const HORARIO_ALARME_PRIORIDADE_1 = new Date(2030, 0, 10, 16, 0);

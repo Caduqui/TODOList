@@ -1,6 +1,6 @@
 const { describe, it } = require("node:test");
 const assert = require("node:assert/strict");
-const { SelecaoTarefas } = require("../../../main/javascript/front_end/SelecaoTarefas.js");
+const { SelecaoTarefas } = require("../../../../main/javascript/front_end/model/SelecaoTarefas.js");
 
 function criarSelecaoCom(...ids) {
     const selecao = new SelecaoTarefas();
