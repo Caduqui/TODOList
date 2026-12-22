@@ -1,6 +1,6 @@
 # Spec: refatoração do TODOList em MVC
 
-Branch: `feature/refatoracaoMvc` · Escopo: back-end Java (CLI), front-end e seus testes · Situação: **aguardando aprovação**
+Branch: `feature/refatoracaoMvc` · Escopo: back-end Java (CLI), front-end e seus testes · Situação: **aprovada, em implementação**
 
 ## 1. Contexto e objetivo
 
@@ -69,10 +69,7 @@ Confirmadas pelo autor:
 
 - a branch sai da `main`, já com os Design Patterns;
 - categorias com model e controller próprios, cadastradas automaticamente, sem mudar o menu;
-- o front-end também é dividido em MVC.
-
-Premissas a confirmar:
-
+- o front-end também é dividido em MVC;
 - `ConfigTarefas` é renomeado para `RepositorioTarefas`;
 - a categoria sem tarefas continua cadastrada;
 - `ServicoAlarmes`, `Agendador` e `AgendadorExecutor` ficam em `model`, sem um quarto pacote de serviços.

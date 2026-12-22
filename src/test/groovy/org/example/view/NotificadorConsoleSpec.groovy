@@ -1,4 +1,7 @@
-package org.example
+package org.example.view
+
+import org.example.model.Alarme
+import org.example.model.Tarefa
 
 import spock.lang.Specification
 

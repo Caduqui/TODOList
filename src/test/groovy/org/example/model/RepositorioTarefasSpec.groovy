@@ -1,4 +1,4 @@
-package org.example
+package org.example.model
 
 import spock.lang.Specification
 
@@ -8,11 +8,11 @@ import java.time.LocalDateTime
  * @author Guilherme Lima Conte
  */
 
-class ConfigTarefasSpec extends Specification {
+class RepositorioTarefasSpec extends Specification {
 
     static final LocalDateTime VENCIMENTO = LocalDateTime.of(2030, 1, 10, 18, 0)
 
-    ConfigTarefas configTarefas = new ConfigTarefas()
+    RepositorioTarefas repositorioTarefas = new RepositorioTarefas()
 
     private static Tarefa novaTarefa(String name, int priority, String category) {
         new Tarefa(name, "Descrição de " + name, VENCIMENTO, priority as byte, category)
@@ -23,10 +23,10 @@ class ConfigTarefasSpec extends Specification {
         def tarefa = novaTarefa("Estudar", 3, "Estudos")
 
         when: "adiciona a tarefa"
-        configTarefas.adicionarTarefa(tarefa)
+        repositorioTarefas.adicionarTarefa(tarefa)
 
         then: "a lista passa a ter só essa tarefa"
-        configTarefas.todasTarefas == [tarefa]
+        repositorioTarefas.todasTarefas == [tarefa]
     }
 
     def "adicionar tarefas fora de ordem deixa a lista ordenada por prioridade"() {
@@ -36,19 +36,19 @@ class ConfigTarefasSpec extends Specification {
         def media = novaTarefa("Média", 3, "Casa")
 
         when: "adiciona nessa ordem"
-        configTarefas.adicionarTarefa(baixa)
-        configTarefas.adicionarTarefa(alta)
-        configTarefas.adicionarTarefa(media)
+        repositorioTarefas.adicionarTarefa(baixa)
+        repositorioTarefas.adicionarTarefa(alta)
+        repositorioTarefas.adicionarTarefa(media)
 
         then: "a lista fica em ordem decrescente de prioridade"
-        configTarefas.todasTarefas*.name == ["Alta", "Média", "Baixa"]
+        repositorioTarefas.todasTarefas*.name == ["Alta", "Média", "Baixa"]
     }
 
     def "listar tarefas de uma lista vazia"() {
         given: "uma lista vazia"
 
         when: "lista as tarefas"
-        def tarefas = configTarefas.todasTarefas
+        def tarefas = repositorioTarefas.todasTarefas
 
         then: "devolve uma lista vazia"
         tarefas.isEmpty()
@@ -56,22 +56,22 @@ class ConfigTarefasSpec extends Specification {
 
     def "a lista de tarefas devolvida é uma cópia"() {
         given: "uma tarefa cadastrada"
-        configTarefas.adicionarTarefa(novaTarefa("Estudar", 3, "Estudos"))
+        repositorioTarefas.adicionarTarefa(novaTarefa("Estudar", 3, "Estudos"))
 
         when: "altera a lista devolvida"
-        configTarefas.todasTarefas.clear()
+        repositorioTarefas.todasTarefas.clear()
 
         then: "as tarefas cadastradas não mudam"
-        configTarefas.todasTarefas.size() == 1
+        repositorioTarefas.todasTarefas.size() == 1
     }
 
     def "buscar tarefa pelo id"() {
         given: "uma tarefa cadastrada"
         def tarefa = novaTarefa("Estudar", 3, "Estudos")
-        configTarefas.adicionarTarefa(tarefa)
+        repositorioTarefas.adicionarTarefa(tarefa)
 
         when: "busca pelo id dela"
-        def encontrada = configTarefas.buscarTarefaPorId(tarefa.id)
+        def encontrada = repositorioTarefas.buscarTarefaPorId(tarefa.id)
 
         then: "devolve essa tarefa"
         encontrada.get().is(tarefa)
@@ -79,10 +79,10 @@ class ConfigTarefasSpec extends Specification {
 
     def "buscar tarefa por id que não existe"() {
         given: "uma tarefa cadastrada"
-        configTarefas.adicionarTarefa(novaTarefa("Estudar", 3, "Estudos"))
+        repositorioTarefas.adicionarTarefa(novaTarefa("Estudar", 3, "Estudos"))
 
         when: "busca por um id que não existe"
-        def encontrada = configTarefas.buscarTarefaPorId(-1)
+        def encontrada = repositorioTarefas.buscarTarefaPorId(-1)
 
         then: "devolve um Optional vazio"
         encontrada.isEmpty()
@@ -90,13 +90,13 @@ class ConfigTarefasSpec extends Specification {
 
     def "filtrar devolve só as tarefas aceitas pelo filtro, na ordem da lista"() {
         given: "três tarefas e um filtro que recusa a de nome Média"
-        configTarefas.adicionarTarefa(novaTarefa("Baixa", 1, "Casa"))
-        configTarefas.adicionarTarefa(novaTarefa("Média", 3, "Casa"))
-        configTarefas.adicionarTarefa(novaTarefa("Alta", 5, "Casa"))
+        repositorioTarefas.adicionarTarefa(novaTarefa("Baixa", 1, "Casa"))
+        repositorioTarefas.adicionarTarefa(novaTarefa("Média", 3, "Casa"))
+        repositorioTarefas.adicionarTarefa(novaTarefa("Alta", 5, "Casa"))
         FiltroTarefa filtro = { Tarefa tarefa -> tarefa.name != "Média" }
 
         when: "filtra"
-        def filtradas = configTarefas.filtrar(filtro)
+        def filtradas = repositorioTarefas.filtrar(filtro)
 
         then: "devolve as outras duas, por prioridade decrescente"
         filtradas*.name == ["Alta", "Baixa"]
@@ -104,11 +104,11 @@ class ConfigTarefasSpec extends Specification {
 
     def "filtrar sem nenhuma tarefa aceita"() {
         given: "uma tarefa cadastrada e um filtro que recusa todas"
-        configTarefas.adicionarTarefa(novaTarefa("Estudar", 3, "Estudos"))
+        repositorioTarefas.adicionarTarefa(novaTarefa("Estudar", 3, "Estudos"))
         FiltroTarefa filtro = { Tarefa tarefa -> false }
 
         when: "filtra"
-        def filtradas = configTarefas.filtrar(filtro)
+        def filtradas = repositorioTarefas.filtrar(filtro)
 
         then: "devolve uma lista vazia"
         filtradas.isEmpty()
@@ -117,10 +117,10 @@ class ConfigTarefasSpec extends Specification {
     def "atualizar o status de uma tarefa"() {
         given: "uma tarefa em BACKLOG"
         def tarefa = novaTarefa("Estudar", 3, "Estudos")
-        configTarefas.adicionarTarefa(tarefa)
+        repositorioTarefas.adicionarTarefa(tarefa)
 
         when: "atualiza o status para TODO"
-        def atualizou = configTarefas.atualizarStatus(tarefa.id, Tarefa.TarefaStatus.TODO)
+        def atualizou = repositorioTarefas.atualizarStatus(tarefa.id, Tarefa.TarefaStatus.TODO)
 
         then: "devolve true e a tarefa fica em TODO"
         atualizou
@@ -129,10 +129,10 @@ class ConfigTarefasSpec extends Specification {
 
     def "atualizar o status de um id que não existe"() {
         given: "uma tarefa cadastrada"
-        configTarefas.adicionarTarefa(novaTarefa("Estudar", 3, "Estudos"))
+        repositorioTarefas.adicionarTarefa(novaTarefa("Estudar", 3, "Estudos"))
 
         when: "atualiza o status de um id que não existe"
-        def atualizou = configTarefas.atualizarStatus(-1, Tarefa.TarefaStatus.DONE)
+        def atualizou = repositorioTarefas.atualizarStatus(-1, Tarefa.TarefaStatus.DONE)
 
         then: "devolve false"
         !atualizou
@@ -141,14 +141,14 @@ class ConfigTarefasSpec extends Specification {
     def "mudar o status avisa todos os observadores"() {
         given: "uma tarefa em BACKLOG e dois observadores inscritos"
         def tarefa = novaTarefa("Estudar", 3, "Estudos")
-        configTarefas.adicionarTarefa(tarefa)
+        repositorioTarefas.adicionarTarefa(tarefa)
         def primeiro = Mock(ObservadorTarefas)
         def segundo = Mock(ObservadorTarefas)
-        configTarefas.adicionarObservador(primeiro)
-        configTarefas.adicionarObservador(segundo)
+        repositorioTarefas.adicionarObservador(primeiro)
+        repositorioTarefas.adicionarObservador(segundo)
 
         when: "atualiza o status para TODO"
-        configTarefas.atualizarStatus(tarefa.id, Tarefa.TarefaStatus.TODO)
+        repositorioTarefas.atualizarStatus(tarefa.id, Tarefa.TarefaStatus.TODO)
 
         then: "o primeiro recebe a tarefa já em TODO e o status anterior"
         1 * primeiro.statusAlterado({ it.is(tarefa) && it.status == Tarefa.TarefaStatus.TODO }, Tarefa.TarefaStatus.BACKLOG)
@@ -160,12 +160,12 @@ class ConfigTarefasSpec extends Specification {
     def "atualizar para o mesmo status não avisa os observadores"() {
         given: "uma tarefa em BACKLOG e um observador inscrito"
         def tarefa = novaTarefa("Estudar", 3, "Estudos")
-        configTarefas.adicionarTarefa(tarefa)
+        repositorioTarefas.adicionarTarefa(tarefa)
         def observador = Mock(ObservadorTarefas)
-        configTarefas.adicionarObservador(observador)
+        repositorioTarefas.adicionarObservador(observador)
 
         when: "atualiza o status para BACKLOG"
-        def atualizou = configTarefas.atualizarStatus(tarefa.id, Tarefa.TarefaStatus.BACKLOG)
+        def atualizou = repositorioTarefas.atualizarStatus(tarefa.id, Tarefa.TarefaStatus.BACKLOG)
 
         then: "devolve true, sem avisar"
         atualizou
@@ -175,10 +175,10 @@ class ConfigTarefasSpec extends Specification {
     def "atualizar o status de um id que não existe não avisa os observadores"() {
         given: "um observador inscrito"
         def observador = Mock(ObservadorTarefas)
-        configTarefas.adicionarObservador(observador)
+        repositorioTarefas.adicionarObservador(observador)
 
         when: "atualiza o status de um id que não existe"
-        configTarefas.atualizarStatus(-1, Tarefa.TarefaStatus.DONE)
+        repositorioTarefas.atualizarStatus(-1, Tarefa.TarefaStatus.DONE)
 
         then: "não avisa"
         0 * observador._
@@ -187,11 +187,11 @@ class ConfigTarefasSpec extends Specification {
     def "editar todos os campos de uma tarefa"() {
         given: "uma tarefa cadastrada e um vencimento novo"
         def tarefa = novaTarefa("Estudar", 3, "Estudos")
-        configTarefas.adicionarTarefa(tarefa)
+        repositorioTarefas.adicionarTarefa(tarefa)
         def novoVencimento = LocalDateTime.of(2031, 2, 1, 9, 30)
 
         when: "edita todos os campos"
-        def editou = configTarefas.editarTarefa(tarefa.id, "Trabalhar", "Fechar a sprint",
+        def editou = repositorioTarefas.editarTarefa(tarefa.id, "Trabalhar", "Fechar a sprint",
                 novoVencimento, 4 as byte, "Trabalho")
 
         then: "devolve true e a tarefa fica com os valores novos"
@@ -206,14 +206,14 @@ class ConfigTarefasSpec extends Specification {
     def "editar uma tarefa mantém o id, o status e os alarmes"() {
         given: "uma tarefa em DOING com alarme"
         def tarefa = novaTarefa("Estudar", 3, "Estudos")
-        configTarefas.adicionarTarefa(tarefa)
-        configTarefas.atualizarStatus(tarefa.id, Tarefa.TarefaStatus.DOING)
+        repositorioTarefas.adicionarTarefa(tarefa)
+        repositorioTarefas.atualizarStatus(tarefa.id, Tarefa.TarefaStatus.DOING)
         def alarme = new Alarme(5)
         tarefa.adicionarAlarme(alarme)
         def id = tarefa.id
 
         when: "edita a tarefa"
-        configTarefas.editarTarefa(id, "Estudar mais", "Outra descrição",
+        repositorioTarefas.editarTarefa(id, "Estudar mais", "Outra descrição",
                 VENCIMENTO.plusDays(1), 2 as byte, "Estudos")
 
         then: "o id, o status e os alarmes continuam os mesmos"
@@ -226,24 +226,24 @@ class ConfigTarefasSpec extends Specification {
         given: "tarefas de prioridades 4 e 1"
         def alta = novaTarefa("Alta", 4, "Casa")
         def baixa = novaTarefa("Baixa", 1, "Casa")
-        configTarefas.adicionarTarefa(alta)
-        configTarefas.adicionarTarefa(baixa)
+        repositorioTarefas.adicionarTarefa(alta)
+        repositorioTarefas.adicionarTarefa(baixa)
 
         when: "a de prioridade 1 passa a 5"
-        configTarefas.editarTarefa(baixa.id, "Baixa", baixa.description,
+        repositorioTarefas.editarTarefa(baixa.id, "Baixa", baixa.description,
                 baixa.date, 5 as byte, "Casa")
 
         then: "ela vai para o início da lista"
-        configTarefas.todasTarefas*.name == ["Baixa", "Alta"]
+        repositorioTarefas.todasTarefas*.name == ["Baixa", "Alta"]
     }
 
     def "editar um id que não existe"() {
         given: "uma tarefa cadastrada"
         def tarefa = novaTarefa("Estudar", 3, "Estudos")
-        configTarefas.adicionarTarefa(tarefa)
+        repositorioTarefas.adicionarTarefa(tarefa)
 
         when: "edita um id que não existe"
-        def editou = configTarefas.editarTarefa(-1, "Outro", "Outra", VENCIMENTO, 1 as byte, "Outra")
+        def editou = repositorioTarefas.editarTarefa(-1, "Outro", "Outra", VENCIMENTO, 1 as byte, "Outra")
 
         then: "devolve false e nenhuma tarefa muda"
         !editou
@@ -253,10 +253,10 @@ class ConfigTarefasSpec extends Specification {
     def "editar com prioridade inválida não altera nenhum campo"() {
         given: "uma tarefa cadastrada"
         def tarefa = novaTarefa("Estudar", 3, "Estudos")
-        configTarefas.adicionarTarefa(tarefa)
+        repositorioTarefas.adicionarTarefa(tarefa)
 
         when: "edita com prioridade 6"
-        configTarefas.editarTarefa(tarefa.id, "Trabalhar", "Fechar a sprint",
+        repositorioTarefas.editarTarefa(tarefa.id, "Trabalhar", "Fechar a sprint",
                 VENCIMENTO.plusDays(1), 6 as byte, "Trabalho")
 
         then: "lança IllegalArgumentException e nenhum campo muda"
@@ -271,13 +271,13 @@ class ConfigTarefasSpec extends Specification {
     def "editar o vencimento não rearma alarme já disparado"() {
         given: "uma tarefa com alarme já disparado"
         def tarefa = novaTarefa("Estudar", 3, "Estudos")
-        configTarefas.adicionarTarefa(tarefa)
+        repositorioTarefas.adicionarTarefa(tarefa)
         def alarme = new Alarme(1)
         alarme.disparado = true
         tarefa.adicionarAlarme(alarme)
 
         when: "edita o vencimento"
-        configTarefas.editarTarefa(tarefa.id, "Estudar", tarefa.description,
+        repositorioTarefas.editarTarefa(tarefa.id, "Estudar", tarefa.description,
                 VENCIMENTO.plusDays(7), 3 as byte, "Estudos")
 
         then: "o alarme continua disparado"
@@ -288,27 +288,27 @@ class ConfigTarefasSpec extends Specification {
         given: "duas tarefas cadastradas"
         def fica = novaTarefa("Fica", 3, "Casa")
         def sai = novaTarefa("Sai", 2, "Casa")
-        configTarefas.adicionarTarefa(fica)
-        configTarefas.adicionarTarefa(sai)
+        repositorioTarefas.adicionarTarefa(fica)
+        repositorioTarefas.adicionarTarefa(sai)
 
         when: "remove uma pelo id"
-        def removeu = configTarefas.removerTarefa(sai.id)
+        def removeu = repositorioTarefas.removerTarefa(sai.id)
 
         then: "devolve true e só a outra continua na lista"
         removeu
-        configTarefas.todasTarefas == [fica]
+        repositorioTarefas.todasTarefas == [fica]
     }
 
     def "remover tarefa por id que não existe"() {
         given: "uma tarefa cadastrada"
         def tarefa = novaTarefa("Estudar", 3, "Estudos")
-        configTarefas.adicionarTarefa(tarefa)
+        repositorioTarefas.adicionarTarefa(tarefa)
 
         when: "remove um id que não existe"
-        def removeu = configTarefas.removerTarefa(-1)
+        def removeu = repositorioTarefas.removerTarefa(-1)
 
         then: "devolve false e a lista não muda"
         !removeu
-        configTarefas.todasTarefas == [tarefa]
+        repositorioTarefas.todasTarefas == [tarefa]
     }
 }

@@ -1,4 +1,10 @@
-package org.example
+package org.example.view
+
+import org.example.model.Agendador
+import org.example.model.NotificadorAlarme
+import org.example.model.RepositorioTarefas
+import org.example.model.ServicoAlarmes
+import org.example.model.Tarefa
 
 import spock.lang.Specification
 
@@ -17,19 +23,19 @@ class MenuTarefasSpec extends Specification {
 
     Agendador agendador = Mock()
     ServicoAlarmes servicoAlarmes = new ServicoAlarmes(agendador, Mock(NotificadorAlarme), RELOGIO)
-    ConfigTarefas configTarefas = new ConfigTarefas()
+    RepositorioTarefas repositorioTarefas = new RepositorioTarefas()
     def saida = new ByteArrayOutputStream()
 
     private String executarCom(Object... linhas) {
         def saidaDoMenu = new PrintStream(saida, true, "UTF-8")
         def entrada = new EntradaConsole(new Scanner(linhas.join("\n") + "\n"), saidaDoMenu)
-        new MenuTarefas(configTarefas, servicoAlarmes, entrada, saidaDoMenu).executar()
+        new MenuTarefas(repositorioTarefas, servicoAlarmes, entrada, saidaDoMenu).executar()
         saida.toString("UTF-8")
     }
 
     private Tarefa tarefaCadastrada(String name = "Estudar", int priority = 3, String category = "Estudos") {
         def tarefa = new Tarefa(name, "Descrição de " + name, VENCIMENTO, priority as byte, category)
-        configTarefas.adicionarTarefa(tarefa)
+        repositorioTarefas.adicionarTarefa(tarefa)
         tarefa
     }
 
@@ -73,7 +79,7 @@ class MenuTarefasSpec extends Specification {
 
         then: "a tarefa é cadastrada com esses dados"
         texto.contains("Tarefa adicionada!")
-        with(configTarefas.todasTarefas.first()) {
+        with(repositorioTarefas.todasTarefas.first()) {
             name == "Estudar"
             description == "Ler SOLID"
             date == VENCIMENTO
@@ -120,7 +126,7 @@ class MenuTarefasSpec extends Specification {
 
         then: "ela sai da lista"
         texto.contains("Tarefa removida!")
-        configTarefas.todasTarefas.isEmpty()
+        repositorioTarefas.todasTarefas.isEmpty()
     }
 
     def "atualizar status"() {

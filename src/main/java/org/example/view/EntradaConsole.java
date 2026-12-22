@@ -1,4 +1,6 @@
-package org.example;
+package org.example.view;
+
+import org.example.model.Tarefa;
 
 import java.io.PrintStream;
 import java.time.LocalDateTime;

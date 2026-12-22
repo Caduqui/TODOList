@@ -37,14 +37,14 @@ Os testes seguem as mesmas pastas em `src/test/`.
 ### 1. Spec e plano
 
 - **Arquivos:** `docs/feature/refatoracaoMvc/spec.md` e `plano.md`.
-- **Situação:** aguardando aprovação.
+- **Situação:** concluída.
 
 ### 2. Back-end: pacotes `model` e `view`
 
 - **O que:** mover as classes e as specs para os pacotes e renomear `ConfigTarefas` para `RepositorioTarefas` (RN-02).
 - **Arquivos:** todas as classes Java e specs, só em pacote, imports e no nome renomeado.
 - **Validação:** `./gradlew build`, com os mesmos 106 testes.
-- **Situação:** pendente.
+- **Situação:** concluída.
 
 ### 3. Back-end: controllers de tarefa e alarme
 

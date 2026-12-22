@@ -1,4 +1,4 @@
-package org.example;
+package org.example.model;
 
 /**
  * @author Guilherme Lima Conte

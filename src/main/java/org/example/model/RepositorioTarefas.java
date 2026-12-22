@@ -1,4 +1,4 @@
-package org.example;
+package org.example.model;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -11,11 +11,11 @@ import java.util.stream.Collectors;
  * @author Guilherme Lima Conte
  */
 
-public class ConfigTarefas {
+public class RepositorioTarefas {
     private final List<Tarefa> tarefas;
     private final List<ObservadorTarefas> observadores;
 
-    public ConfigTarefas() {
+    public RepositorioTarefas() {
         this.tarefas = new ArrayList<>();
         this.observadores = new ArrayList<>();
     }

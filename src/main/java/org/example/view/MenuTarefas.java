@@ -1,4 +1,10 @@
-package org.example;
+package org.example.view;
+
+import org.example.model.Alarme;
+import org.example.model.FiltroTarefa;
+import org.example.model.RepositorioTarefas;
+import org.example.model.ServicoAlarmes;
+import org.example.model.Tarefa;
 
 import java.io.PrintStream;
 import java.time.LocalDateTime;
@@ -16,15 +22,15 @@ public class MenuTarefas {
     private static final String ROTULO_PRIORIDADE = "Prioridade (1 a 5)";
     private static final String TAREFA_NAO_ENCONTRADA = "Tarefa não encontrada";
 
-    private final ConfigTarefas configTarefas;
+    private final RepositorioTarefas repositorioTarefas;
     private final ServicoAlarmes servicoAlarmes;
     private final EntradaConsole entrada;
     private final PrintStream saida;
     private final List<OpcaoMenu> opcoes;
     private boolean executando;
 
-    public MenuTarefas(ConfigTarefas configTarefas, ServicoAlarmes servicoAlarmes, EntradaConsole entrada, PrintStream saida) {
-        this.configTarefas = configTarefas;
+    public MenuTarefas(RepositorioTarefas repositorioTarefas, ServicoAlarmes servicoAlarmes, EntradaConsole entrada, PrintStream saida) {
+        this.repositorioTarefas = repositorioTarefas;
         this.servicoAlarmes = servicoAlarmes;
         this.entrada = entrada;
         this.saida = saida;
@@ -88,35 +94,35 @@ public class MenuTarefas {
         byte priority = entrada.lerPrioridade(ROTULO_PRIORIDADE + ": ");
         String category = entrada.lerTexto("Categoria: ");
 
-        configTarefas.adicionarTarefa(new Tarefa(name, description, date, priority, category));
+        repositorioTarefas.adicionarTarefa(new Tarefa(name, description, date, priority, category));
         saida.println("Tarefa adicionada!");
     }
 
     private void listarTarefas() {
-        imprimirTarefas(configTarefas.getTodasTarefas());
+        imprimirTarefas(repositorioTarefas.getTodasTarefas());
     }
 
     private void removerTarefa() {
-        boolean removeu = configTarefas.removerTarefa(entrada.lerInteiro("ID da tarefa a ser removida: "));
+        boolean removeu = repositorioTarefas.removerTarefa(entrada.lerInteiro("ID da tarefa a ser removida: "));
         informarResultado(removeu, "Tarefa removida!");
     }
 
     private void filtrarPorCategoria() {
-        imprimirTarefas(configTarefas.filtrar(FiltroTarefa.porCategoria(entrada.lerTexto("Digite a categoria: "))));
+        imprimirTarefas(repositorioTarefas.filtrar(FiltroTarefa.porCategoria(entrada.lerTexto("Digite a categoria: "))));
     }
 
     private void filtrarPorPrioridade() {
-        imprimirTarefas(configTarefas.filtrar(FiltroTarefa.porPrioridade(entrada.lerPrioridade("Digite a prioridade de 1 a 5: "))));
+        imprimirTarefas(repositorioTarefas.filtrar(FiltroTarefa.porPrioridade(entrada.lerPrioridade("Digite a prioridade de 1 a 5: "))));
     }
 
     private void filtrarPorStatus() {
-        imprimirTarefas(configTarefas.filtrar(FiltroTarefa.porStatus(entrada.lerStatus("Digite o status"))));
+        imprimirTarefas(repositorioTarefas.filtrar(FiltroTarefa.porStatus(entrada.lerStatus("Digite o status"))));
     }
 
     private void atualizarStatus() {
         int id = entrada.lerInteiro("ID da tarefa: ");
         Tarefa.TarefaStatus status = entrada.lerStatus("Novo status");
-        informarResultado(configTarefas.atualizarStatus(id, status), "Status atualizado!");
+        informarResultado(repositorioTarefas.atualizarStatus(id, status), "Status atualizado!");
     }
 
     private void adicionarAlarme() {
@@ -138,12 +144,12 @@ public class MenuTarefas {
         byte priority = entrada.lerPrioridadeOuManter(ROTULO_PRIORIDADE, tarefa.getPriority());
         String category = entrada.lerTextoOuManter("Categoria", tarefa.getCategory());
 
-        boolean editou = configTarefas.editarTarefa(tarefa.getId(), name, description, date, priority, category);
+        boolean editou = repositorioTarefas.editarTarefa(tarefa.getId(), name, description, date, priority, category);
         informarResultado(editou, "Tarefa editada!");
     }
 
     private Optional<Tarefa> lerTarefaPorId() {
-        Optional<Tarefa> tarefa = configTarefas.buscarTarefaPorId(entrada.lerInteiro("ID da tarefa: "));
+        Optional<Tarefa> tarefa = repositorioTarefas.buscarTarefaPorId(entrada.lerInteiro("ID da tarefa: "));
 
         if (tarefa.isEmpty()) {
             saida.println(TAREFA_NAO_ENCONTRADA);
