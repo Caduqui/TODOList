@@ -2,7 +2,7 @@
 
 Branch: `feature/integracaoTelegram` · Escopo: back-end (CLI Java). O front-end não muda.
 
-Situação: **aprovada.**
+Situação: **implementada**, com o envio real (CA-09) confirmado pelo autor. Plano em `docs/feature/integracaoTelegram/plano.md`.
 
 ## 1. Contexto e objetivo
 

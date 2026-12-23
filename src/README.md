@@ -9,7 +9,8 @@ Implementação do back-end do projeto TODO List.
 Java
 Gradle como build tool
 IntelliJ IDEA como IDE de desenvolvimento
-Bibliotecas: java.util e java.time para manipular datas.
+Bibliotecas: java.util, java.time para manipular datas e java.net.http para chamar a API do Telegram
+Serviços integrados: API de bots do Telegram (back-end) e EmailJS (front-end)
 
 **Funcionalidades:**
 
@@ -91,6 +92,47 @@ Para configurar:
 Para testar, crie uma tarefa com término amanhã: o e-mail sai em até um minuto, e uma mensagem na página informa se o envio deu certo. Se falhar, a tarefa é tentada de novo depois de 15 minutos, ou na hora ao salvar a configuração outra vez.
 
 A configuração fica gravada só no navegador, e "Desativar lembretes" a apaga. Limitações: a página precisa estar aberta para enviar, a chave pública é visível no navegador e o plano grátis do EmailJS tem 200 requisições por mês.
+
+**Mensagens no Telegram**
+
+O back-end é integrado à API de bots do Telegram (https://core.telegram.org/bots/api) e envia mensagens automáticas em quatro situações:
+
+- Tarefa criada: ao adicionar uma tarefa.
+- Tarefa concluída: quando o status muda para DONE.
+- Prazo vencendo: a partir do dia anterior ao término.
+- Tarefa atrasada: quando o término passa e a tarefa não está em DONE.
+
+Cada mensagem traz nome, descrição, término, prioridade, categoria e status. Prazo e atraso são verificados ao abrir o programa e a cada 60 segundos, e saem uma única vez por data de término.
+
+Para configurar:
+
+1. No Telegram, abra o @BotFather, envie /newbot e guarde o token do bot.
+2. Abra a conversa com o seu bot e envie qualquer mensagem. Sem isso, ele não pode escrever para você.
+3. No terminal (bash), a partir da raiz do projeto, defina o token. Ele não aparece na tela nem fica no histórico:
+
+read -rsp "Token: " TELEGRAM_BOT_TOKEN && export TELEGRAM_BOT_TOKEN
+
+4. Descubra o chat ID, que é o número em "chat":{"id":...}:
+
+curl -s "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/getUpdates"
+
+5. Defina o chat ID e execute o programa no mesmo terminal:
+
+export TELEGRAM_CHAT_ID=<número>
+java -cp build/classes/java/main org.example.Main
+
+No IntelliJ, as duas variáveis podem ser definidas em Run > Edit Configurations > Environment variables. Nunca coloque o token no repositório. Sem as variáveis, o programa funciona normalmente e avisa que o Telegram está desativado.
+
+Para testar, crie uma tarefa com término amanhã: a mensagem de criação sai na hora, e a de prazo, em até um minuto. Com o término no passado, sai a de atraso.
+
+O que foi necessário para dar suporte:
+
+- `MensageiroTelegram` chama o método sendMessage com o `HttpClient` do próprio Java, sem dependência nova, e `ConfiguracaoTelegram` lê as credenciais das variáveis de ambiente.
+- `FilaMensagens` envia em segundo plano, para não travar o menu, com 1,1 segundo entre as mensagens, porque o Telegram pede no máximo uma por segundo na mesma conversa.
+- `RegraAviso` decide se a tarefa está perto do prazo ou atrasada, e `ServicoAvisos` evita repetições e tenta de novo após 15 minutos quando o envio de um aviso de prazo ou atraso falha.
+- `RepositorioTarefas` passou a avisar os observadores também quando uma tarefa é criada, e a lista de tarefas pode ser lida em segundo plano com segurança.
+
+Se um envio falhar, o motivo aparece no terminal, sem mostrar o token. Limitações: nada é enviado com o programa fechado, as tarefas do back-end ficam só em memória, e ao sair o programa espera no máximo 5 segundos pelas mensagens na fila.
 
 **Testes**
 

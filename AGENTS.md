@@ -26,6 +26,7 @@ TODOList é um gerenciador de tarefas com duas partes **independentes** (não h�
 | Mudar o status de várias tarefas de uma vez | não | sim |
 | Validação do formulário de tarefa com Regex e mensagens de erro | não | sim |
 | Lembrete de prazo por e-mail (EmailJS) | não | sim |
+| Mensagens no Telegram (criada, concluída, prazo e atraso) | sim | não |
 
 ### Regras de domínio
 
@@ -80,6 +81,18 @@ Spec e plano em `docs/feature/validacaoRegex/`.
 
 Spec e plano em `docs/feature/envioEmail/`.
 
+### Regras do back-end: mensagens no Telegram
+
+- **Quando envia:** tarefa criada, tarefa que passa para `DONE`, prazo próximo (das 00:00 do dia anterior até antes do término) e atraso (a partir do término). Prazo e atraso valem para tudo que não esteja em `DONE`, incluindo `BACKLOG`, ao contrário dos alarmes. A regra está em `RegraAviso.java`.
+- **Quando verifica:** prazo e atraso, ao iniciar o CLI e a cada 60 s. Cada um sai uma vez por tarefa e data de término; o registro fica em memória, em `ServicoAvisos`.
+- **Envio:** `MensageiroTelegram` faz `POST` ao `sendMessage` com o `HttpClient` do Java, em texto puro e sem dependência. A `FilaMensagens` envia em segundo plano, com 1,1 s entre as mensagens, porque o Telegram pede no máximo uma por segundo na mesma conversa.
+- **Falha:** o motivo aparece no terminal. Prazo e atraso são tentados de novo após 15 minutos; criação e conclusão, não.
+- **Configuração:** variáveis de ambiente `TELEGRAM_BOT_TOKEN` e `TELEGRAM_CHAT_ID`. Sem elas, nada é enviado e o CLI mostra que o Telegram está desativado.
+- **Encerramento:** ao sair, o CLI espera até 5 s pelas mensagens na fila; o que sobrar é descartado.
+- **Credenciais:** nunca peça, imprima ou grave o token, nem o coloque em mensagem de erro, teste ou documento. Os testes usam um servidor HTTP local.
+
+Spec e plano em `docs/feature/integracaoTelegram/`.
+
 ## Stack e estrutura
 
 - **Java 25** (JDK configurado no IntelliJ), sem dependências de runtime. O `build.gradle` não fixa a versão do Java: no terminal, o Gradle usa o JDK do `JAVA_HOME` (verificado com o 17).
@@ -98,6 +111,7 @@ TODOList/
 │       ├── persistenciaLocalStorage/ # coluna BACKLOG (Parte A) e local storage + status em massa (Parte B)
 │       ├── validacaoRegex/           # validação do formulário de tarefa com Regex
 │       ├── envioEmail/               # lembrete de prazo por e-mail com o EmailJS
+│       ├── integracaoTelegram/       # mensagens automáticas do back-end no Telegram
 │       ├── refatoracaoSolid/         # refatoração do back-end com base em SOLID
 │       ├── designPatterns/           # Observer e Strategy no back-end, com o texto da entrega
 │       └── refatoracaoMvc/           # divisão em Model, View e Controller, com o texto da entrega
@@ -113,17 +127,28 @@ TODOList/
     │   │   │   ├── RepositorioTarefas.java   # lista de tarefas, filtro e ordenação
     │   │   │   ├── RepositorioCategorias.java    # categorias cadastradas, sem repetição
     │   │   │   ├── FiltroTarefa.java         # interface: critério de filtro, com as fábricas dos existentes
-    │   │   │   ├── ObservadorTarefas.java    # interface: reagir à mudança de status de uma tarefa
+    │   │   │   ├── ObservadorTarefas.java    # interface: reagir à criação e à mudança de status de uma tarefa
     │   │   │   ├── ServicoAlarmes.java       # quando agendar e disparar alarmes (relógio injetável)
     │   │   │   ├── Agendador.java            # interface: executar uma ação depois de uma espera
     │   │   │   ├── AgendadorExecutor.java    # Agendador com ScheduledExecutorService
-    │   │   │   └── NotificadorAlarme.java    # interface: avisar que um alarme tocou
+    │   │   │   ├── NotificadorAlarme.java    # interface: avisar que um alarme tocou
+    │   │   │   ├── TipoAviso.java            # enum: os quatro avisos do Telegram e seus títulos
+    │   │   │   ├── RegraAviso.java           # se a tarefa pede aviso de prazo ou de atraso agora
+    │   │   │   ├── MensagemTarefa.java       # texto da mensagem enviada
+    │   │   │   ├── ServicoAvisos.java        # quando enviar cada aviso, sem repetição e com nova tentativa
+    │   │   │   ├── FilaMensagens.java        # envios em segundo plano, um por vez
+    │   │   │   ├── Mensageiro.java           # interface: enviar um texto
+    │   │   │   ├── MensageiroTelegram.java   # Mensageiro que chama a API do Telegram
+    │   │   │   ├── ConfiguracaoTelegram.java # record: token e chat ID, lidos do ambiente
+    │   │   │   ├── FalhaEnvioException.java  # envio que não deu certo, com o motivo
+    │   │   │   └── NotificadorFalha.java     # interface: avisar que um envio falhou
     │   │   ├── view/
     │   │   │   ├── MenuTarefas.java          # opções do menu e mensagens ao usuário
     │   │   │   ├── OpcaoMenu.java            # record: número, rótulo e ação de uma opção
     │   │   │   ├── EntradaConsole.java       # leitura e conversão do que é digitado
     │   │   │   ├── FormatadorTarefa.java     # texto da tarefa no terminal
-    │   │   │   └── NotificadorConsole.java   # NotificadorAlarme que escreve no terminal
+    │   │   │   ├── NotificadorConsole.java   # NotificadorAlarme que escreve no terminal
+    │   │   │   └── NotificadorFalhaConsole.java  # NotificadorFalha que escreve no terminal
     │   │   └── controller/
     │   │       ├── TarefaController.java     # operações sobre tarefas
     │   │       ├── AlarmeController.java     # adicionar alarme a uma tarefa
@@ -180,7 +205,7 @@ node --test "src/test/javascript/**/*.test.js"
 
 - O `java` usado para executar precisa ser da mesma versão (ou mais nova) que o JDK que compilou. Neste ambiente o `java` do `PATH` é o 1.8 e falha com `UnsupportedClassVersionError`; `$JAVA_HOME/bin/java -cp build/classes/java/main org.example.Main` funciona (verificado).
 - Pelo IntelliJ: abrir `Main.java` e executar o método `main` (Shift+F10).
-- **Testes do back-end:** `./gradlew test` roda as specs Spock de `src/test/groovy/org/example/` (135 testes, contando cada linha de `where:`; verificado com sucesso). Os relatórios ficam em `build/reports/tests/test/index.html`. O `Main`, que só monta os objetos, não tem teste automatizado; o menu é coberto por `MenuTarefasSpec`.
+- **Testes do back-end:** `./gradlew test` roda as specs Spock de `src/test/groovy/org/example/` (193 testes, contando cada linha de `where:`; verificado com sucesso). Os relatórios ficam em `build/reports/tests/test/index.html`. O `Main`, que só monta os objetos, não tem teste automatizado; o menu é coberto por `MenuTarefasSpec`.
 - **Testes de front-end:** testes unitários cobrem as classes de `model/` e `controller/`, 173 testes ao todo (verificado), sem nenhuma chamada real ao EmailJS. O padrão precisa ir entre aspas; passar só a pasta (`node --test src/test/javascript/`) não funciona no Node 24. As views e o `main.js` não têm teste automatizado: a verificação deles é manual no navegador.
 - **Front-end:** precisa ser servido por HTTP, porque o `main.js` usa `fetch("tarefas.json")` e isso falha ao abrir o `index.html` direto do disco (`file://`). Use o servidor embutido do IntelliJ (botão de abrir no navegador sobre o `index.html`) ou qualquer servidor estático apontando para `src/main/javascript/front_end/`.
 - **Dados no navegador:** para conferir o que está gravado, abra DevTools → Application → Local Storage. Para voltar ao seed, apague a chave `todolist.tarefas` e recarregue; alterar o `tarefas.json` não reflete em um navegador que já tem a chave.
@@ -195,6 +220,7 @@ node --test "src/test/javascript/**/*.test.js"
 - Abas abertas ao mesmo tempo não se sincronizam: vale a última gravação no local storage.
 - A chave pública do EmailJS é visível no navegador: quem a copiar pode disparar o template da conta e gastar a cota (200 requisições por mês no plano grátis).
 - Com duas abas abertas, o mesmo lembrete por e-mail pode sair duas vezes.
+- No CLI, a verificação de prazos lê a tarefa em outra thread: durante uma edição, uma mensagem do Telegram pode misturar valores antigos e novos.
 - A validação do formulário existe só no front-end: o CLI aceita vencimento no passado e texto só com espaços.
 
 Esses pontos são registro de contexto, não tarefas. Não os corrija fora do escopo pedido.
@@ -221,8 +247,8 @@ Esses pontos são registro de contexto, não tarefas. Não os corrija fora do es
 - Busca que pode não encontrar devolve `Optional`, não `null` (`buscarTarefaPorId`).
 - O que depende da hora recebe um `java.time.Clock` (`ServicoAlarmes`); o `Main` passa o relógio do sistema. Nada de `LocalDateTime.now()` sem relógio.
 - Filtro novo: uma fábrica estática em `FiltroTarefa` (`porCategoria`, `porStatus`), usada com `RepositorioTarefas.filtrar`; não crie outro método de filtro em `RepositorioTarefas`.
-- Reação nova à mudança de status: uma classe que implementa `ObservadorTarefas`, inscrita no `Main` com `adicionarObservador`; o `RepositorioTarefas` não conhece quem observa.
-- Separação de responsabilidades: `Main` só monta os objetos; `MenuTarefas` cuida das opções e mensagens (um método `private` por opção; os erros de entrada são tratados em `executarOpcaoEscolhida`); `EntradaConsole` lê e converte; os controllers recebem os pedidos do menu; `RepositorioTarefas` e `RepositorioCategorias` guardam os dados; `ServicoAlarmes` tem as regras de alarme; `Tarefa` e `Alarme` são modelos.
+- Reação nova à criação ou à mudança de status de tarefa: uma classe que implementa `ObservadorTarefas`, inscrita no `Main` com `adicionarObservador`; o `RepositorioTarefas` não conhece quem observa.
+- Separação de responsabilidades: `Main` só monta os objetos; `MenuTarefas` cuida das opções e mensagens (um método `private` por opção; os erros de entrada são tratados em `executarOpcaoEscolhida`); `EntradaConsole` lê e converte; os controllers recebem os pedidos do menu; `RepositorioTarefas` e `RepositorioCategorias` guardam os dados; `ServicoAlarmes` tem as regras de alarme; `ServicoAvisos` decide os envios ao Telegram; `Tarefa` e `Alarme` são modelos.
 - Dependências entram pelo construtor. O que toca o mundo externo (tempo de espera, aviso) fica atrás de uma interface pequena; não crie interface para classe com uma só implementação que já é testável.
 - Opção nova do menu: um `OpcaoMenu` na lista de `MenuTarefas` e o método da ação.
 
@@ -248,7 +274,7 @@ Esses pontos são registro de contexto, não tarefas. Não os corrija fora do es
 - Uma spec Spock `NomeDaClasseSpec.groovy` por classe, em `src/test/groovy/org/example/`, estendendo `spock.lang.Specification`, com o mesmo bloco Javadoc `@author` das classes Java.
 - Nome de cada feature method em português, entre aspas, descrevendo o comportamento (`def "editar a prioridade reordena a lista"()`).
 - Corpo dividido pelos blocos `given:`, `when:` e `then:`, cada um com uma descrição em português; casos parametrizados com `where:` e `#variavel` no nome.
-- `Mock()` e `Stub()` só de interfaces (`Agendador`, `NotificadorAlarme`, `ObservadorTarefas`): simular classes exigiria uma dependência nova.
+- `Mock()` e `Stub()` só de interfaces (`Agendador`, `NotificadorAlarme`, `NotificadorFalha`, `Mensageiro`, `ObservadorTarefas`): simular classes exigiria uma dependência nova.
 - Teste antes do código, como no front-end.
 
 ### Testes de front-end

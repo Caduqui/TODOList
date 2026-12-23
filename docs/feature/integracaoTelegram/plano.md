@@ -59,4 +59,4 @@ Implementa `docs/feature/integracaoTelegram/spec.md`. Os códigos `RN-xx` e `CA-
 - `src/README.md` (serviço, como criar o bot, variáveis, limitações), `AGENTS.md`, situação da spec e do plano.
 - Todos os testes, critérios de aceite repassados e diff contra `origin/main` sem arquivo fora do escopo.
 - Commit: `docs: documenta a integração com o Telegram`
-- Situação: pendente.
+- Situação: concluída.
