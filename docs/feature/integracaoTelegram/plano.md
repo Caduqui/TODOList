@@ -44,7 +44,7 @@ Implementa `docs/feature/integracaoTelegram/spec.md`. Os códigos `RN-xx` e `CA-
 - Confere a tarefa de novo na vez dela: concluída ou removida, o aviso de prazo ou atraso não sai.
 - Testes: CA-04 a CA-06, com relógio e envio falsos.
 - Commit: `feat: adiciona serviço de avisos de tarefa`
-- Situação: pendente.
+- Situação: concluída.
 
 ## T6. Ligação no `Main` (RN-04, RN-06, RN-11)
 
