@@ -14,7 +14,7 @@ Implementa `docs/feature/integracaoTelegram/spec.md`. Os códigos `RN-xx` e `CA-
 - Novos em `model/`: `TipoAviso` (título de cada alerta), `RegraAviso` (qual aviso é devido agora), `MensagemTarefa` (texto e corte em 4096).
 - Testes: semana do Sandubinha, limites da janela, status, seis campos (CA-01 a CA-03).
 - Commit: `feat: adiciona regra e texto dos avisos de tarefa`
-- Situação: pendente.
+- Situação: concluída.
 
 ## T2. Envio ao Telegram (RN-06, RN-07, RN-10)
 
