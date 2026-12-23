@@ -21,7 +21,7 @@ Implementa `docs/feature/integracaoTelegram/spec.md`. Os códigos `RN-xx` e `CA-
 - Novos em `model/`: `Mensageiro` (interface), `MensageiroTelegram` (`HttpClient`), `FalhaEnvioException`, `ConfiguracaoTelegram` (lê as variáveis; o token não aparece no `toString`).
 - Testes: servidor HTTP local do próprio JDK; acentos, código 401, sem conexão, token fora do erro.
 - Commit: `feat: adiciona envio de mensagens ao Telegram`
-- Situação: pendente.
+- Situação: concluída.
 
 ## T3. Fila de envio (RN-08, RN-11)
 

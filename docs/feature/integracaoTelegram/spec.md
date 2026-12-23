@@ -48,7 +48,7 @@ O Telegram aceita até 4096 caracteres; um texto maior é cortado nesse limite.
 
 **RN-08 — Segundo plano.** O envio não trava o menu. As mensagens saem uma por vez, com 1,1 s entre elas, porque o Telegram pede no máximo uma por segundo na mesma conversa.
 
-**RN-09 — Falha.** O terminal mostra `Não foi possível enviar a mensagem do Telegram: <motivo>.` O motivo é o código HTTP ou `sem conexão`. Prazo e atraso são tentados de novo após 15 minutos, se ainda valerem; criação e conclusão, não. Uma falha não impede as outras mensagens. Sucesso não mostra nada no terminal.
+**RN-09 — Falha.** O terminal mostra `Não foi possível enviar a mensagem do Telegram: <motivo>.` O motivo é o código HTTP, `sem conexão` (inclui o tempo limite) ou `envio interrompido` (o CLI fechou no meio do envio). Prazo e atraso são tentados de novo após 15 minutos, se ainda valerem; criação e conclusão, não. Uma falha não impede as outras mensagens. Sucesso não mostra nada no terminal.
 
 **RN-10 — Credenciais.** O token nunca é impresso, nem em mensagem de erro, e nenhum token ou chat ID real vai para o repositório.
 
