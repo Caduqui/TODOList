@@ -36,7 +36,7 @@ Implementa `docs/feature/integracaoTelegram/spec.md`. Os códigos `RN-xx` e `CA-
 - `RepositorioTarefas` avisa a criação e usa `CopyOnWriteArrayList`; os campos editáveis de `Tarefa` viram `volatile`, por causa da leitura em segundo plano.
 - Testes: observador avisado na criação; specs atuais passam sem alteração.
 - Commit: `feat: avisa os observadores ao criar tarefa`
-- Situação: pendente.
+- Situação: concluída.
 
 ## T5. Serviço de avisos (RN-01, RN-03, RN-04, RN-09)
 

@@ -28,12 +28,13 @@ public class Tarefa {
 
     private static int proximoId = 1;
     private final int id;
-    private String name;
-    private String description;
-    private LocalDateTime date;
-    private byte priority;
-    private Categoria category;
-    private TarefaStatus status;
+    // volatile: a verificação de prazos lê estes campos em outra thread.
+    private volatile String name;
+    private volatile String description;
+    private volatile LocalDateTime date;
+    private volatile byte priority;
+    private volatile Categoria category;
+    private volatile TarefaStatus status;
     private final List<Alarme> alarmes;
 
     public Tarefa(String name, String description, LocalDateTime date, byte priority, Categoria category) {
