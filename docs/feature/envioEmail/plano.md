@@ -2,7 +2,7 @@
 
 Implementa `docs/feature/envioEmail/spec.md`. Os códigos `RN-xx` e `CA-xx` são as regras e os critérios de aceite da spec.
 
-Situação: **aprovado; tarefas 1 a 4 concluídas.**
+Situação: **aprovado; tarefas 1 a 5 concluídas.**
 
 ## Decisões de implementação
 
@@ -102,7 +102,7 @@ Antes da feature, 103 testes passando. Nenhum teste chama o EmailJS de verdade.
   - given término com hora e sem hora, when montar os parâmetros, then `tarefa_termino` sai em `dd/mm/aaaa hh:mm` e em `dd/mm/aaaa`;
   - given resposta de erro ou falha de rede, when enviar, then devolve `false`; com sucesso, `true`.
 - **Validação:** testes passam.
-- **Situação:** pendente.
+- **Situação:** concluída.
 
 ### 6. Controller dos lembretes
 
