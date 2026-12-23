@@ -2,7 +2,7 @@
 
 Implementa `docs/feature/envioEmail/spec.md`. Os códigos `RN-xx` e `CA-xx` são as regras e os critérios de aceite da spec.
 
-Situação: **aprovado; tarefas 1 e 2 concluídas.**
+Situação: **aprovado; tarefas 1 a 3 concluídas.**
 
 ## Decisões de implementação
 
@@ -77,7 +77,7 @@ Antes da feature, 103 testes passando. Nenhum teste chama o EmailJS de verdade.
   - given conteúdo gravado inválido, when consultar, then o registro começa vazio;
   - given storage que falha ou `null`, when registrar, then devolve `false` e o registro vale em memória.
 - **Validação:** testes passam (parte do CA-04).
-- **Situação:** pendente.
+- **Situação:** concluída.
 
 ### 4. Configuração de e-mail
 
