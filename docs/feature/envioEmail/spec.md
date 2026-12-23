@@ -2,7 +2,7 @@
 
 Branch: `feature/envioEmail` · Escopo: front-end (`src/main/javascript/front_end/`). O CLI não muda.
 
-Situação: **aguardando aprovação.**
+Situação: **aprovada.** Plano em `docs/feature/envioEmail/plano.md`.
 
 ## 1. Contexto e objetivo
 
@@ -153,12 +153,11 @@ Confirmadas pelo autor:
 - Único alerta: prazo próximo, um e-mail por tarefa a partir do dia anterior, fora de `DONE`.
 - Destinatário e identificadores em formulário na página, gravados em chave separada no local storage.
 - Branch `feature/envioEmail`, criada a partir de `feature/refatoracaoMvc`.
-
-Premissas assumidas na escrita, a confirmar:
-
 - A janela começa às 00:00 do dia anterior, e não 24 horas antes do término (RN-01).
 - Data sem hora vence no fim do dia (RN-02).
 - Mudar a data de término dá direito a novo lembrete (RN-03).
 - Nova tentativa 15 minutos após uma falha (RN-11).
 - Botão "Desativar lembretes" (RN-07).
 - Textos das mensagens (RN-06 e RN-10) e nomes dos parâmetros do template (RN-08).
+
+Premissas a confirmar: nenhuma.
