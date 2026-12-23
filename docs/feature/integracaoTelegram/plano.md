@@ -52,7 +52,7 @@ Implementa `docs/feature/integracaoTelegram/spec.md`. Os códigos `RN-xx` e `CA-
 - Conferência: executar o CLI sem as variáveis (CA-07). O `Main` não tem teste automatizado.
 - O autor confere o envio real com o próprio bot (CA-09); o token fica só no terminal dele.
 - Commit: `feat: envia avisos de tarefa pelo Telegram`
-- Situação: pendente.
+- Situação: concluída; envio real (CA-09) confirmado pelo autor.
 
 ## T7. Regressão e documentação
 
