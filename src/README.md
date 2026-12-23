@@ -77,6 +77,21 @@ Todos os erros aparecem de uma vez, e o cursor vai para o primeiro campo inváli
 
 Exemplo: ao criar uma tarefa com prioridade 7, aparece "A prioridade deve ser um número inteiro de 1 a 5."; trocando para 3, a tarefa é criada.
 
+**Lembrete de prazo por e-mail**
+
+O front-end envia um e-mail quando chega o dia anterior ao término de uma tarefa que não está em DONE. Cada tarefa recebe um único e-mail por data de término. O envio é feito pelo EmailJS (https://www.emailjs.com): a senha do e-mail fica na conta do EmailJS, e a página usa só a chave pública no lugar das credenciais.
+
+Para configurar:
+
+1. Crie uma conta no EmailJS e conecte um serviço de e-mail. Anote o Service ID.
+2. Crie um template. No campo "To Email", use {{destinatario}}. No assunto e no texto, use {{tarefa_nome}}, {{tarefa_descricao}}, {{tarefa_termino}}, {{tarefa_prioridade}}, {{tarefa_categoria}} e {{tarefa_status}}. Anote o Template ID.
+3. Copie a chave pública da conta. Nunca use a chave privada na página.
+4. Na página, clique em "Configurar lembretes por e-mail", preencha os quatro campos e salve.
+
+Para testar, crie uma tarefa com término amanhã: o e-mail sai em até um minuto, e uma mensagem na página informa se o envio deu certo. Se falhar, a tarefa é tentada de novo depois de 15 minutos, ou na hora ao salvar a configuração outra vez.
+
+A configuração fica gravada só no navegador, e "Desativar lembretes" a apaga. Limitações: a página precisa estar aberta para enviar, a chave pública é visível no navegador e o plano grátis do EmailJS tem 200 requisições por mês.
+
 **Testes**
 
 Os testes do back-end ficam em `src/test/groovy/org/example` e usam Spock. Os do front-end ficam em `src/test/javascript/front_end` e usam o executor de testes que já vem no Node, sem instalar nada. Os dois seguem o formato given / when / then.

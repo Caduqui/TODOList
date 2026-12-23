@@ -25,6 +25,7 @@ TODOList é um gerenciador de tarefas com duas partes **independentes** (não h�
 | Persistência das tarefas e dos alarmes (local storage) | não | sim |
 | Mudar o status de várias tarefas de uma vez | não | sim |
 | Validação do formulário de tarefa com Regex e mensagens de erro | não | sim |
+| Lembrete de prazo por e-mail (EmailJS) | não | sim |
 
 ### Regras de domínio
 
@@ -67,6 +68,18 @@ A especificação completa está em `docs/feature/persistenciaLocalStorage/spec.
 
 Spec e plano em `docs/feature/validacaoRegex/`.
 
+### Regras do front-end: lembrete por e-mail
+
+- **Quando envia:** um e-mail por tarefa e data de término, das 00:00 do dia anterior até antes do término, se o status não for `DONE`. `BACKLOG` também recebe, ao contrário dos alarmes. Data sem hora vale até o fim do dia. A regra está em `RegraLembrete.js`.
+- **Quando verifica:** ao abrir a página, a cada 60 s e ao salvar a configuração. Com a página fechada, nada é enviado.
+- **Envio:** `ServicoEmail.js` faz `POST` ao EmailJS por `fetch`, sem SDK. Os envios saem um por vez, com 1,1 s de espera, porque o EmailJS aceita 1 requisição por segundo. Após uma falha, a tarefa espera 15 minutos; recarregar ou salvar a configuração libera na hora.
+- **Configuração:** destinatário, Service ID, Template ID e chave pública, digitados na página e gravados em `todolist.configuracaoEmail`. Sem configuração, nada é enviado.
+- **Enviados:** ficam em `todolist.lembretesEnviados`, identificados por id da tarefa e data de término.
+- **Credenciais:** nunca peça, grave ou envie a senha do e-mail nem a chave privada do EmailJS, e não coloque identificadores reais no repositório.
+- **Template:** os nomes dos parâmetros (`destinatario`, `tarefa_nome` etc.) são usados no template da conta do EmailJS; renomeá-los em `ServicoEmail.js` quebra os templates já criados.
+
+Spec e plano em `docs/feature/envioEmail/`.
+
 ## Stack e estrutura
 
 - **Java 25** (JDK configurado no IntelliJ), sem dependências de runtime. O `build.gradle` não fixa a versão do Java: no terminal, o Gradle usa o JDK do `JAVA_HOME` (verificado com o 17).
@@ -84,6 +97,7 @@ TODOList/
 │   └── feature/                      # uma pasta por feature, com spec.md e plano.md
 │       ├── persistenciaLocalStorage/ # coluna BACKLOG (Parte A) e local storage + status em massa (Parte B)
 │       ├── validacaoRegex/           # validação do formulário de tarefa com Regex
+│       ├── envioEmail/               # lembrete de prazo por e-mail com o EmailJS
 │       ├── refatoracaoSolid/         # refatoração do back-end com base em SOLID
 │       ├── designPatterns/           # Observer e Strategy no back-end, com o texto da entrega
 │       └── refatoracaoMvc/           # divisão em Model, View e Controller, com o texto da entrega
@@ -123,15 +137,21 @@ TODOList/
     │       │   ├── SelecaoTarefas.js         # ids das tarefas marcadas e texto do contador
     │       │   ├── MudancaStatusEmMassa.js   # troca de status das marcadas e mensagem de resumo
     │       │   ├── ValidacaoTarefa.js        # regras de validação do formulário de tarefa e mensagens de erro
-    │       │   └── RegraAlarme.js            # antecedência, horário de disparo e quais alarmes disparar agora
+    │       │   ├── RegraAlarme.js            # antecedência, horário de disparo e quais alarmes disparar agora
+    │       │   ├── RegraLembrete.js          # quais tarefas pedem lembrete por e-mail agora
+    │       │   ├── RegistroLembretes.js      # lembretes já enviados, no local storage
+    │       │   ├── ConfiguracaoEmail.js      # validação e gravação dos dados do EmailJS
+    │       │   └── ServicoEmail.js           # requisição de envio ao EmailJS
     │       ├── view/
     │       │   ├── QuadroView.js             # cards do kanban e aviso de falha ao gravar
     │       │   ├── FormularioTarefaView.js   # formulário de tarefa e erros por campo
     │       │   ├── AcaoMassaView.js          # contador, botão e mensagem do status em massa
-    │       │   └── AlarmeView.js             # modal de alarmes e aviso de disparo
+    │       │   ├── AlarmeView.js             # modal de alarmes e aviso de disparo
+    │       │   └── LembreteView.js           # modal de configuração de e-mail e mensagens de envio
     │       ├── controller/
     │       │   ├── TarefaController.js       # carga, formulário, remoção, seleção, status em massa e gravação
-    │       │   └── AlarmeController.js       # modal de alarmes e verificação dos disparos
+    │       │   ├── AlarmeController.js       # modal de alarmes e verificação dos disparos
+    │       │   └── LembreteController.js     # configuração de e-mail, fila de envio e nova tentativa
     │       ├── style.css
     │       ├── tarefas.json              # dados iniciais (seed), lidos só na primeira visita
     │       └── assets/                   # ícones PNG (editar, lixeira, alarme)
@@ -161,7 +181,7 @@ node --test "src/test/javascript/**/*.test.js"
 - O `java` usado para executar precisa ser da mesma versão (ou mais nova) que o JDK que compilou. Neste ambiente o `java` do `PATH` é o 1.8 e falha com `UnsupportedClassVersionError`; `$JAVA_HOME/bin/java -cp build/classes/java/main org.example.Main` funciona (verificado).
 - Pelo IntelliJ: abrir `Main.java` e executar o método `main` (Shift+F10).
 - **Testes do back-end:** `./gradlew test` roda as specs Spock de `src/test/groovy/org/example/` (135 testes, contando cada linha de `where:`; verificado com sucesso). Os relatórios ficam em `build/reports/tests/test/index.html`. O `Main`, que só monta os objetos, não tem teste automatizado; o menu é coberto por `MenuTarefasSpec`.
-- **Testes de front-end:** testes unitários cobrem as classes de `model/` e `controller/`, 103 testes ao todo (verificado). O padrão precisa ir entre aspas; passar só a pasta (`node --test src/test/javascript/`) não funciona no Node 24. As views e o `main.js` não têm teste automatizado: a verificação deles é manual no navegador.
+- **Testes de front-end:** testes unitários cobrem as classes de `model/` e `controller/`, 173 testes ao todo (verificado), sem nenhuma chamada real ao EmailJS. O padrão precisa ir entre aspas; passar só a pasta (`node --test src/test/javascript/`) não funciona no Node 24. As views e o `main.js` não têm teste automatizado: a verificação deles é manual no navegador.
 - **Front-end:** precisa ser servido por HTTP, porque o `main.js` usa `fetch("tarefas.json")` e isso falha ao abrir o `index.html` direto do disco (`file://`). Use o servidor embutido do IntelliJ (botão de abrir no navegador sobre o `index.html`) ou qualquer servidor estático apontando para `src/main/javascript/front_end/`.
 - **Dados no navegador:** para conferir o que está gravado, abra DevTools → Application → Local Storage. Para voltar ao seed, apague a chave `todolist.tarefas` e recarregue; alterar o `tarefas.json` não reflete em um navegador que já tem a chave.
 
@@ -173,6 +193,8 @@ node --test "src/test/javascript/**/*.test.js"
 - Um alarme já disparado não é rearmado quando a data da tarefa é editada, nem no front-end nem no CLI (`RepositorioTarefas.editarTarefa`).
 - No CLI, remover uma tarefa não cancela os alarmes já agendados dela, e editar o vencimento não os reagenda: eles ainda podem disparar no horário antigo.
 - Abas abertas ao mesmo tempo não se sincronizam: vale a última gravação no local storage.
+- A chave pública do EmailJS é visível no navegador: quem a copiar pode disparar o template da conta e gastar a cota (200 requisições por mês no plano grátis).
+- Com duas abas abertas, o mesmo lembrete por e-mail pode sair duas vezes.
 - A validação do formulário existe só no front-end: o CLI aceita vencimento no passado e texto só com espaços.
 
 Esses pontos são registro de contexto, não tarefas. Não os corrija fora do escopo pedido.
@@ -244,7 +266,7 @@ Não faça nada disto sem pedir antes:
 - Refatorar, reformatar, renomear ou traduzir código que não faz parte da tarefa.
 - Mudar regras de domínio (faixa de prioridade, ordenação, valores de status, status inicial, regras de disparo ou tabela de antecedência dos alarmes) além do que está previsto na spec da feature (`docs/feature/<nome>/spec.md`).
 - Renomear atributos de `Tarefa`/`Alarme` ou chaves dos objetos JSON/JS.
-- Renomear a chave `todolist.tarefas` ou mudar o formato do que é gravado nela: isso inutiliza os dados já salvos nos navegadores.
+- Renomear as chaves `todolist.tarefas`, `todolist.configuracaoEmail` e `todolist.lembretesEnviados` ou mudar o formato do que é gravado nelas: isso inutiliza os dados já salvos nos navegadores.
 - Adicionar dependências, plugins Gradle, frameworks ou ferramentas de build (npm, bundlers, Spring etc.).
 - Integrar o front-end ao back-end ou criar camada de persistência além do que a feature pedir.
 - Mudar a estrutura de pastas ou o nome do pacote.

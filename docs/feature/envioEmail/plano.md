@@ -2,7 +2,7 @@
 
 Implementa `docs/feature/envioEmail/spec.md`. Os códigos `RN-xx` e `CA-xx` são as regras e os critérios de aceite da spec.
 
-Situação: **aprovado; tarefas 1 a 6 concluídas.**
+Situação: **aprovado; tarefas 1 a 8 implementadas; falta o autor confirmar o envio real (CA-08).**
 
 ## Decisões de implementação
 
@@ -142,7 +142,7 @@ Antes da feature, 103 testes passando. Nenhum teste chama o EmailJS de verdade.
   - critérios de aceite repassados um a um;
   - quadro, formulário de tarefa, alarmes e status em massa conferidos;
   - nenhum arquivo fora do escopo alterado.
-- **Situação:** pendente.
+- **Situação:** concluída, exceto o CA-08.
 
 ## Pendências
 

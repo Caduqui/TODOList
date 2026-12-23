@@ -2,7 +2,7 @@
 
 Branch: `feature/envioEmail` · Escopo: front-end (`src/main/javascript/front_end/`). O CLI não muda.
 
-Situação: **aprovada.** Plano em `docs/feature/envioEmail/plano.md`.
+Situação: **implementada; envio real (CA-08) aguardando confirmação do autor.** Plano em `docs/feature/envioEmail/plano.md`.
 
 ## 1. Contexto e objetivo
 
