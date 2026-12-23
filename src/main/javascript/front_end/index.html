@@ -50,6 +50,8 @@
 
     <p id="mensagem_acao_massa" role="status"></p>
 
+    <div id="mensagens_lembrete" role="status"></div>
+
     <!-- referencia: <a href="https://www.flaticon.com/free-icons/pencil" title="pencil icons">Pencil icons created by Magnific - Flaticon</a> -->
     <!-- referencia: <a href="https://www.flaticon.com/free-icons/trash-can" title="trash can icons">Trash can icons created by Magnific - Flaticon</a>-->
     <!-- referencia: <a href="https://www.flaticon.com/free-icons/alarm" title="alarm icons">Alarm icons created by Pixel perfect - Flaticon</a>-->
@@ -79,6 +81,7 @@
             </form>
         </div>
         <button id="buttonCriarCard">Criar nova tarefa</button>
+        <button type="button" id="buttonConfigurarEmail">Configurar lembretes por e-mail</button>
     </div>
 
     <div id="alarme_container">
@@ -105,6 +108,33 @@
         </form>
     </div>
 
+    <div id="configuracao_email_container">
+        <form id="configuracaoEmailForm" novalidate>
+            <h2>Lembretes por e-mail</h2>
+            <p>Um e-mail por tarefa, a partir do dia anterior ao término, enquanto esta página estiver aberta. Os dados da tarefa são enviados ao EmailJS.</p>
+
+            <label for="email_destinatario">E-mail do destinatário:</label>
+            <input type="email" id="email_destinatario" autocomplete="email" aria-describedby="erro_email_destinatario">
+            <p class="erro_campo" id="erro_email_destinatario"></p>
+
+            <label for="email_service_id">Service ID:</label>
+            <input type="text" id="email_service_id" autocomplete="off" aria-describedby="erro_email_service_id">
+            <p class="erro_campo" id="erro_email_service_id"></p>
+
+            <label for="email_template_id">Template ID:</label>
+            <input type="text" id="email_template_id" autocomplete="off" aria-describedby="erro_email_template_id">
+            <p class="erro_campo" id="erro_email_template_id"></p>
+
+            <label for="email_chave_publica">Chave pública (nunca a privada):</label>
+            <input type="text" id="email_chave_publica" autocomplete="off" aria-describedby="erro_email_chave_publica">
+            <p class="erro_campo" id="erro_email_chave_publica"></p>
+
+            <button type="submit">Salvar configuração</button>
+            <button type="button" id="desativarLembretes">Desativar lembretes</button>
+            <button type="button" id="cancelarConfiguracaoEmail">Cancelar</button>
+        </form>
+    </div>
+
 </main>
 
 <script src="model/ListaTarefas.js"></script>
@@ -113,12 +143,18 @@
 <script src="model/MudancaStatusEmMassa.js"></script>
 <script src="model/ValidacaoTarefa.js"></script>
 <script src="model/RegraAlarme.js"></script>
+<script src="model/RegraLembrete.js"></script>
+<script src="model/RegistroLembretes.js"></script>
+<script src="model/ConfiguracaoEmail.js"></script>
+<script src="model/ServicoEmail.js"></script>
 <script src="view/QuadroView.js"></script>
 <script src="view/FormularioTarefaView.js"></script>
 <script src="view/AcaoMassaView.js"></script>
 <script src="view/AlarmeView.js"></script>
+<script src="view/LembreteView.js"></script>
 <script src="controller/TarefaController.js"></script>
 <script src="controller/AlarmeController.js"></script>
+<script src="controller/LembreteController.js"></script>
 <script src="main.js"></script>
 </body>
 </html>

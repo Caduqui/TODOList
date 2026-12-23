@@ -131,7 +131,7 @@ Antes da feature, 103 testes passando. Nenhum teste chama o EmailJS de verdade.
   - "Desativar lembretes" apaga a configuração (CA-09);
   - uma tarefa com término amanhã gera a mensagem de sucesso ou de falha;
   - envio real, com a conta do autor (CA-08).
-- **Situação:** pendente.
+- **Situação:** implementada, aguardando conferência do autor e o envio real (CA-08).
 
 ### 8. Regressão e documentação
 

@@ -1,6 +1,8 @@
 const INTERVALO_VERIFICACAO_ALARMES_MS = 60 * 1000;
+const INTERVALO_VERIFICACAO_LEMBRETES_MS = 60 * 1000;
 
 const relogio = () => new Date();
+const storage = obterStorageSeDisponivel();
 const listaTarefas = new ListaTarefas(relogio);
 const regraAlarme = new RegraAlarme(relogio);
 
@@ -8,10 +10,11 @@ const quadroView = new QuadroView();
 const formularioView = new FormularioTarefaView();
 const acaoMassaView = new AcaoMassaView();
 const alarmeView = new AlarmeView(regraAlarme);
+const lembreteView = new LembreteView();
 
 const tarefaController = new TarefaController({
     listaTarefas,
-    armazenamento: new ArmazenamentoTarefas(obterStorageSeDisponivel()),
+    armazenamento: new ArmazenamentoTarefas(storage),
     selecao: new SelecaoTarefas(),
     mudancaStatus: new MudancaStatusEmMassa(),
     validacao: new ValidacaoTarefa(relogio),
@@ -25,6 +28,17 @@ const alarmeController = new AlarmeController({
     regraAlarme,
     alarmeView,
     salvarTarefas: () => tarefaController.salvar()
+});
+const lembreteController = new LembreteController({
+    listaTarefas,
+    regraLembrete: new RegraLembrete(relogio),
+    registro: new RegistroLembretes(storage),
+    configuracao: new ConfiguracaoEmail(storage),
+    servicoEmail: new ServicoEmail((url, opcoes) => fetch(url, opcoes)),
+    lembreteView,
+    relogio,
+    esperar: milissegundos => new Promise(resolver => setTimeout(resolver, milissegundos)),
+    avisarFalhaAoGravar: () => quadroView.mostrarAvisoStorage(true)
 });
 
 function obterStorageSeDisponivel() {
@@ -54,5 +68,15 @@ alarmeView.registrarEventos({
     aoCancelar: () => alarmeController.fechar()
 });
 
-tarefaController.iniciar().then(() => alarmeController.verificar());
+lembreteView.registrarEventos({
+    aoAlternarConfiguracao: () => lembreteController.alternarConfiguracao(),
+    aoSalvar: dados => lembreteController.salvarConfiguracao(dados),
+    aoDesativar: () => lembreteController.desativar()
+});
+
+tarefaController.iniciar().then(() => {
+    alarmeController.verificar();
+    lembreteController.verificar();
+});
 setInterval(() => alarmeController.verificar(), INTERVALO_VERIFICACAO_ALARMES_MS);
+setInterval(() => lembreteController.verificar(), INTERVALO_VERIFICACAO_LEMBRETES_MS);
