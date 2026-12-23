@@ -28,7 +28,7 @@ Implementa `docs/feature/integracaoTelegram/spec.md`. Os códigos `RN-xx` e `CA-
 - Novo em `model/`: `FilaMensagens`, com uma thread, 1,1 s entre envios e até 5 s de espera ao encerrar.
 - Testes: ordem, falha que não para a fila, saída imediata com fila vazia (CA-08).
 - Commit: `feat: adiciona fila de mensagens em segundo plano`
-- Situação: pendente.
+- Situação: concluída.
 
 ## T4. Avisar a criação de tarefa (impacto no que já existe)
 
