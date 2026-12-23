@@ -2,7 +2,7 @@
 
 Implementa `docs/feature/envioEmail/spec.md`. Os códigos `RN-xx` e `CA-xx` são as regras e os critérios de aceite da spec.
 
-Situação: **aprovado; tarefa 1 concluída.**
+Situação: **aprovado; tarefas 1 e 2 concluídas.**
 
 ## Decisões de implementação
 
@@ -65,7 +65,7 @@ Antes da feature, 103 testes passando. Nenhum teste chama o EmailJS de verdade.
   - given término no dia 1º, when verificar no último dia do mês anterior, then pede lembrete;
   - given data `aaaa-mm-dd`, when verificar na véspera e no próprio dia, then pede; no dia seguinte, não.
 - **Validação:** testes passam (CA-01, CA-02, CA-03).
-- **Situação:** pendente.
+- **Situação:** concluída.
 
 ### 3. Registro dos lembretes enviados
 
