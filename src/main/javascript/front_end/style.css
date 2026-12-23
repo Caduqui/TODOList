@@ -79,7 +79,8 @@ button {
     background-color: #E9ECEF;
 }
 
-#buttonCriarCard {
+#buttonCriarCard,
+#buttonConfigurarEmail {
     margin-top: 1rem;
     margin-left: 1.5rem;
     background-color: #E9ECEF;
@@ -90,7 +91,8 @@ button {
     width: 12rem;
 }
 
-#buttonCriarCard:hover {
+#buttonCriarCard:hover,
+#buttonConfigurarEmail:hover {
     background-color: #DEE2E6;
     border-color: #CED4DA;
 }
@@ -107,7 +109,8 @@ button {
     width: 18rem;
 }
 
-#criarCardForm input[aria-invalid="true"] {
+#criarCardForm input[aria-invalid="true"],
+#configuracaoEmailForm input[aria-invalid="true"] {
     border: 2px solid #B02A37;
 }
 
@@ -127,7 +130,8 @@ button {
     width: 5rem;
 }
 
-#alarme_container {
+#alarme_container,
+#configuracao_email_container {
     display: none;
     position: fixed;
     inset: 0;
@@ -136,7 +140,8 @@ button {
     align-items: center;
 }
 
-#alarmeForm {
+#alarmeForm,
+#configuracaoEmailForm {
     width: 20rem;
     padding: 1rem;
     background-color: white;
@@ -145,6 +150,20 @@ button {
     display: flex;
     flex-direction: column;
     gap: 1rem;
+}
+
+#configuracaoEmailForm {
+    max-height: 90vh;
+    overflow-y: auto;
+    box-sizing: border-box;
+    gap: 0.5rem;
+}
+
+#mensagens_lembrete {
+    text-align: center;
+    font-family: "Inter", sans-serif;
+    font-size: 14px;
+    overflow-wrap: anywhere;
 }
 
 .card_selecao {
