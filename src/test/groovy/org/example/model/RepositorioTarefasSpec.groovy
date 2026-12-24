@@ -3,6 +3,9 @@ package org.example.model
 import spock.lang.Specification
 
 import java.time.LocalDateTime
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * @author Guilherme Lima Conte
@@ -42,6 +45,48 @@ class RepositorioTarefasSpec extends Specification {
 
         then: "a lista fica em ordem decrescente de prioridade"
         repositorioTarefas.todasTarefas*.name == ["Alta", "Média", "Baixa"]
+    }
+
+    def "adicionar tarefa avisa todos os observadores, com a tarefa já na lista"() {
+        given: "dois observadores inscritos"
+        def primeiro = Mock(ObservadorTarefas)
+        def segundo = Mock(ObservadorTarefas)
+        repositorioTarefas.adicionarObservador(primeiro)
+        repositorioTarefas.adicionarObservador(segundo)
+        def tarefa = novaTarefa("Estudar", 3, "Estudos")
+
+        when: "adiciona a tarefa"
+        repositorioTarefas.adicionarTarefa(tarefa)
+
+        then: "cada um é avisado uma vez"
+        1 * primeiro.tarefaAdicionada(tarefa) >> { assert repositorioTarefas.todasTarefas == [tarefa] }
+        1 * segundo.tarefaAdicionada(tarefa)
+        0 * _
+    }
+
+    def "a lista pode ser lida por outra thread enquanto muda"() {
+        given: "uma thread que lista as tarefas sem parar"
+        def terminou = new AtomicBoolean()
+        def leitura = CompletableFuture.runAsync {
+            while (!terminou.get()) {
+                repositorioTarefas.todasTarefas.each { it.name }
+            }
+        }
+
+        when: "adiciona e remove tarefas ao mesmo tempo"
+        500.times { numero ->
+            def tarefa = novaTarefa("Tarefa $numero", 1 + numero % 5, "Casa")
+            repositorioTarefas.adicionarTarefa(tarefa)
+            if (numero % 2) {
+                repositorioTarefas.removerTarefa(tarefa.id)
+            }
+        }
+        terminou.set(true)
+        leitura.get(10, TimeUnit.SECONDS)
+
+        then: "a leitura não falha e a lista fica certa"
+        noExceptionThrown()
+        repositorioTarefas.todasTarefas.size() == 250
     }
 
     def "listar tarefas de uma lista vazia"() {

@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.Collectors;
 
 /**
@@ -16,7 +17,8 @@ public class RepositorioTarefas {
     private final List<ObservadorTarefas> observadores;
 
     public RepositorioTarefas() {
-        this.tarefas = new ArrayList<>();
+        // A verificação de prazos lê a lista em outra thread enquanto o menu a altera.
+        this.tarefas = new CopyOnWriteArrayList<>();
         this.observadores = new ArrayList<>();
     }
 
@@ -27,6 +29,7 @@ public class RepositorioTarefas {
     public void adicionarTarefa(Tarefa tarefa) {
         tarefas.add(tarefa);
         ordenarPorPrioridade();
+        observadores.forEach(observador -> observador.tarefaAdicionada(tarefa));
     }
 
     public boolean removerTarefa(int id) {

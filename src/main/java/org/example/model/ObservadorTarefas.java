@@ -5,5 +5,8 @@ package org.example.model;
  */
 
 public interface ObservadorTarefas {
+    default void tarefaAdicionada(Tarefa tarefa) {
+    }
+
     void statusAlterado(Tarefa tarefa, Tarefa.TarefaStatus statusAnterior);
 }
